@@ -6,9 +6,9 @@
   <div class="panel">
     <p class="section-label">Lost in the snow</p>
     <h1 class="panel-title">Nothing here</h1>
-    <p class="panel-intro">Check the link, or start again from the organizer page.</p>
+    <p class="panel-intro">Check the link you were sent — it may have changed.</p>
     <div class="btn-row" style="margin-top: 20px">
-      <a class="btn btn-primary" href="/organizer">Go to the organizer page</a>
+      <a class="btn btn-primary" href="/receiver">Open the name list</a>
     </div>
   </div>
 </div>
