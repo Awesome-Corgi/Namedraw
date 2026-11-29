@@ -1,0 +1,10 @@
+name = "namedraw"
+pages_build_output_dir = "dist"
+compatibility_date = "2025-11-01"
+
+# Create the database once, then replace database_id with the value printed by:
+#   npx wrangler d1 create namedraw
+[[d1_databases]]
+binding = "DB"
+database_name = "namedraw"
+database_id = "00000000-0000-0000-0000-000000000000"
