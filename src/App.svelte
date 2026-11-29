@@ -16,10 +16,8 @@
 <div class="app-layer">
   <header class="shell site-header">
     <Brand />
-    {#if route.name === 'home'}
-      <a class="btn btn-ghost header-cta" href="#create">Create a drawing</a>
-    {:else}
-      <a class="header-link" href="/">New here? Start a drawing</a>
+    {#if route.name !== 'home'}
+      <a class="header-link" href="/">Start a new list</a>
     {/if}
   </header>
 
@@ -51,11 +49,6 @@
     z-index: 1;
   }
 
-  .header-cta {
-    padding: 10px 18px;
-    font-size: 0.82rem;
-  }
-
   .header-link {
     font-size: 0.8rem;
     color: rgba(248, 241, 225, 0.55);
@@ -69,9 +62,4 @@
     color: var(--gold-light);
   }
 
-  @media (max-width: 560px) {
-    .header-cta {
-      display: none;
-    }
-  }
 </style>

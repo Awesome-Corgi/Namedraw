@@ -32,6 +32,7 @@
   let noticeTimer: ReturnType<typeof setTimeout> | undefined;
 
   const shareLink = $derived(`${location.origin}/e/${slug}`);
+  const organizerLink = $derived(`${location.origin}/o/${slug}`);
   const statusText = $derived(
     view ? ({ open: 'Open', drawn: 'Names drawn', closed: 'Closed' } as const)[view.status] : ''
   );
@@ -303,16 +304,37 @@
         can ever open that person's result.
       </p>
 
-      <div class="share-row">
-        <input
-          class="input share-input"
-          type="text"
-          readonly
-          value={shareLink}
-          onfocus={selectAll}
-          aria-label="Sharing link"
-        />
-        <CopyButton value={shareLink} label="Copy link" />
+      <div class="link-field">
+        <span class="label">Receiving link — send this to everyone</span>
+        <div class="share-row">
+          <input
+            class="input share-input"
+            type="text"
+            readonly
+            value={shareLink}
+            onfocus={selectAll}
+            aria-label="Receiving link"
+          />
+          <CopyButton value={shareLink} label="Copy link" />
+        </div>
+      </div>
+
+      <div class="link-field">
+        <span class="label">Organizer link — keep this one</span>
+        <div class="share-row">
+          <input
+            class="input share-input"
+            type="text"
+            readonly
+            value={organizerLink}
+            onfocus={selectAll}
+            aria-label="Organizer link"
+          />
+          <CopyButton value={organizerLink} label="Copy link" />
+        </div>
+        <p class="hint link-hint">
+          Bookmark it. It opens this page in your browser, which holds the organizer key.
+        </p>
       </div>
 
       <hr class="divider" />
@@ -764,6 +786,23 @@
 
   .key-actions {
     margin-top: 20px;
+  }
+
+  .link-field {
+    margin-top: 18px;
+  }
+
+  .link-field .label {
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  .link-field .share-row {
+    margin-top: 0;
+  }
+
+  .link-hint {
+    margin-top: 8px;
   }
 
   .share-row {
