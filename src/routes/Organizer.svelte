@@ -3,7 +3,7 @@
   import CopyButton from '../components/CopyButton.svelte';
   import Setup from './Home.svelte';
   import { api, ApiError } from '../lib/api';
-  import type { OrganizerView } from '../../shared/types';
+  import type { OrganizerView, PairView } from '../../shared/types';
 
   let slug = $state('');
   let view = $state<OrganizerView | null>(null);
@@ -12,6 +12,8 @@
   let error = $state('');
   let notice = $state('');
   let busy = $state('');
+  let pairs = $state<PairView[] | null>(null);
+  let pairsOpen = $state(false);
 
   let newName = $state('');
   let bulkOpen = $state(false);
@@ -75,6 +77,8 @@
       const active = await api.getActiveEvent();
       slug = active.slug;
       view = await api.getOrganizer(slug);
+      pairs = null;
+      pairsOpen = false;
       needsSetup = false;
       rulesOpen = view.exclusions.length > 0;
       error = '';
@@ -222,12 +226,40 @@
   }
 
   async function draw() {
+    pairs = null;
+    pairsOpen = false;
     await act('draw', () => api.draw(slug), 'Names drawn — everyone can open their result now.');
+  }
+
+  /** Asks the server for the pairings, deliberately, when the organizer chooses to look. */
+  async function revealPairs() {
+    if (!slug || busy) return;
+    busy = 'pairs';
+    error = '';
+    try {
+      const next = await api.getOrganizer(slug, true);
+      view = next;
+      pairs = next.pairs ?? [];
+      pairsOpen = true;
+    } catch (caught) {
+      error = caught instanceof ApiError ? caught.message : 'The pairings could not be opened.';
+    } finally {
+      busy = '';
+    }
+  }
+
+  function hidePairs() {
+    pairsOpen = false;
+    pairs = null;
   }
 
   async function reset() {
     const ok = await act('reset', () => api.reset(slug), 'Reset. You can change the list and draw again.');
-    if (ok) confirmReset = false;
+    if (ok) {
+      confirmReset = false;
+      pairs = null;
+      pairsOpen = false;
+    }
   }
 
   function selectAll(event: FocusEvent) {
@@ -575,7 +607,7 @@
         {#if view.participants.length < 2}
           <p class="draw-warning">Add at least two people before drawing.</p>
         {/if}
-      {:else if view.pairs}
+      {:else if view.status === 'drawn'}
         <div class="spread">
           <h2 class="panel-title">The names are drawn</h2>
           <span class="tag tag--on-dark">Only you can see this</span>
@@ -583,17 +615,44 @@
         <p class="panel-intro">
           Everyone else sees only their own match when they open the share link.
         </p>
-        <ul class="rows pair-rows">
-          {#each view.pairs as pair (pair.giverId)}
-            <li class="row pair-row">
-              <span class="row-main">
-                <span class="pair-name">{pair.giverName}</span>
-                <span class="pair-arrow">gives to</span>
-                <span class="pair-name">{pair.receiverName}</span>
-              </span>
-            </li>
-          {/each}
-        </ul>
+
+        {#if pairsOpen && pairs && pairs.length > 0}
+          <ul class="rows pair-rows">
+            {#each pairs as pair (pair.giverId)}
+              <li class="row pair-row">
+                <span class="row-main">
+                  <span class="pair-name">{pair.giverName}</span>
+                  <span class="pair-arrow">gives to</span>
+                  <span class="pair-name">{pair.receiverName}</span>
+                </span>
+              </li>
+            {/each}
+          </ul>
+          <div class="pairs-actions">
+            <button class="btn btn-link" type="button" onclick={hidePairs}>Hide the pairings</button>
+          </div>
+        {:else}
+          <p class="pair-hint">
+            Hidden in case you're taking part too — opening the list shows every match, yours
+            included.
+          </p>
+          <div class="draw-cta">
+            <button
+              class="btn btn-ghost btn-sm"
+              type="button"
+              onclick={revealPairs}
+              disabled={busy === 'pairs'}
+            >
+              {#if busy === 'pairs'}
+                <span class="spinner"></span>
+                Opening…
+              {:else}
+                Show the pairings
+              {/if}
+            </button>
+          </div>
+        {/if}
+
         <div class="reset-row">
           {#if confirmReset}
             <span class="reset-note">Clear every assignment? Claimed names are kept.</span>
@@ -871,6 +930,18 @@
     font-style: italic;
     font-size: 0.95rem;
     color: rgba(228, 200, 143, 0.8);
+  }
+
+  .pair-hint {
+    margin-top: 18px;
+    max-width: 52ch;
+    font-size: 0.88rem;
+    line-height: 1.6;
+    color: rgba(248, 241, 225, 0.72);
+  }
+
+  .pairs-actions {
+    margin-top: 14px;
   }
 
   .reset-row {

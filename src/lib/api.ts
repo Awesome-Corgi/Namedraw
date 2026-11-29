@@ -5,6 +5,7 @@ import type {
   PairView
 } from '../../shared/types';
 
+
 export class ApiError extends Error {
   status: number;
   code?: string;
@@ -61,8 +62,10 @@ export const api = {
     return request<EventView>('/api/event');
   },
 
-  getOrganizer(slug: string): Promise<OrganizerView> {
-    return request<OrganizerView>(`/api/events/${slug}/organizer`);
+  /** Pairings are hidden unless `includePairs` is passed explicitly. */
+  getOrganizer(slug: string, includePairs = false): Promise<OrganizerView> {
+    const query = includePairs ? '?pairs=1' : '';
+    return request<OrganizerView>(`/api/events/${slug}/organizer${query}`);
   },
 
   claim(slug: string, participantId: string): Promise<{ ok: boolean }> {

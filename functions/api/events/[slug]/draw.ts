@@ -5,8 +5,7 @@ import {
 } from '../../../../server/db';
 import { runDraw } from '../../../../server/draw';
 import { crossOrigin, fail, json, slugFrom } from '../../../../server/http';
-import { organizerView } from '../../../../server/views';
-import type { PairView } from '../../../../shared/types';
+import { loadOrganizerView } from '../../../../server/views';
 
 /**
  * POST /api/events/:slug/draw
@@ -54,7 +53,6 @@ export const onRequestPost: PagesFunction = async (context) => {
     return fail(409, 'This drawing was started a moment ago. Reload to see it.', 'already_drawn');
   }
 
-  const byId = new Map(participants.map((p) => [p.id, p.name]));
   try {
     await env.DB.batch([
       env.DB.prepare('DELETE FROM assignments WHERE event_id = ?').bind(auth.event.id),
@@ -72,21 +70,14 @@ export const onRequestPost: PagesFunction = async (context) => {
     return fail(500, 'The draw could not be saved. Nothing was changed — please try again.', 'draw_failed');
   }
 
-  const pairs: PairView[] = outcome.pairs
-    .map((pair) => ({
-      giverId: pair.giverId,
-      giverName: byId.get(pair.giverId) ?? 'Unknown',
-      receiverId: pair.receiverId,
-      receiverName: byId.get(pair.receiverId) ?? 'Unknown'
-    }))
-    .sort((a, b) => a.giverName.localeCompare(b.giverName));
-
-  const view = organizerView(
-    { ...auth.event, status: 'drawn', drawn_at: now, closed_at: null },
-    participants,
-    exclusions.map((row) => ({ giverId: row.giver_id, receiverId: row.receiver_id })),
-    pairs
+  // The pairings are deliberately not returned here: the organizer has to ask
+  // for them, since they may be taking part in the draw themselves.
+  return json(
+    await loadOrganizerView(env.DB, {
+      ...auth.event,
+      status: 'drawn',
+      drawn_at: now,
+      closed_at: null
+    })
   );
-
-  return json(view);
 };

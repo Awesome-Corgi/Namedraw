@@ -45,7 +45,7 @@ export interface OrganizerView {
   drawnAt: number | null;
   participants: OrganizerParticipant[];
   exclusions: ExclusionView[];
-  /** Only on the organizer page, and only after a draw. */
+  /** Only after a draw, and only when the organizer asks to see the pairings. */
   pairs: PairView[] | null;
 }
 

@@ -11,6 +11,7 @@ import {
   getAssignments,
   getExclusions,
   getParticipants,
+  type AssignmentRow,
   type EventRow,
   type ParticipantRow
 } from './db';
@@ -52,16 +53,24 @@ export async function loadEventView(
   };
 }
 
-/** Loads the complete organizer payload, including pairings only the organizer may see. */
-export async function loadOrganizerView(db: D1Database, event: EventRow): Promise<OrganizerView> {
+/**
+ * Organizer payload. Pairings stay out of the response unless the organizer
+ * explicitly asks for them, because the organizer may be taking part too.
+ */
+export async function loadOrganizerView(
+  db: D1Database,
+  event: EventRow,
+  options: { includePairs?: boolean } = {}
+): Promise<OrganizerView> {
+  const includePairs = options.includePairs === true;
   const [participants, exclusions, assignments] = await Promise.all([
     getParticipants(db, event.id),
     getExclusions(db, event.id),
-    getAssignments(db, event.id)
+    includePairs ? getAssignments(db, event.id) : Promise.resolve([] as AssignmentRow[])
   ]);
 
   let pairs: PairView[] | null = null;
-  if (event.status !== 'open' && assignments.length > 0) {
+  if (includePairs && event.status !== 'open' && assignments.length > 0) {
     const byId = new Map(participants.map((person) => [person.id, person.name]));
     pairs = assignments
       .map((assignment) => ({
