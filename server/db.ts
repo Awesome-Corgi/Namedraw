@@ -1,4 +1,4 @@
-import { safeEqual, sha256 } from './crypto';
+import { sha256 } from './crypto';
 
 export interface EventRow {
   id: string;
@@ -62,6 +62,11 @@ export async function getEvent(db: D1Database, slug: string): Promise<EventRow |
   return db.prepare('SELECT * FROM events WHERE id = ?').bind(slug).first<EventRow>();
 }
 
+/** The exchange this site runs: the most recently created one. */
+export async function getActiveEvent(db: D1Database): Promise<EventRow | null> {
+  return db.prepare('SELECT * FROM events ORDER BY created_at DESC LIMIT 1').first<EventRow>();
+}
+
 export async function getParticipants(db: D1Database, eventId: string): Promise<ParticipantRow[]> {
   const { results } = await db
     .prepare('SELECT * FROM participants WHERE event_id = ? ORDER BY created_at ASC, name ASC')
@@ -107,20 +112,11 @@ export function accessCookie(slug: string, token: string, request: Request): str
   return `${cookieName(slug)}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000${secure}`;
 }
 
-export type OrganizerAuth = { ok: true; event: EventRow } | { ok: false; status: number; message: string };
+export type EventAuth = { ok: true; event: EventRow } | { ok: false; status: number; message: string };
 
-export async function requireOrganizer(
-  db: D1Database,
-  slug: string,
-  request: Request
-): Promise<OrganizerAuth> {
+/** Loads the event an organizer action applies to. */
+export async function requireEvent(db: D1Database, slug: string): Promise<EventAuth> {
   const event = await getEvent(db, slug);
-  if (!event) return { ok: false, status: 404, message: 'That drawing could not be found.' };
-  const token = request.headers.get('x-organizer-token') ?? '';
-  if (!token) return { ok: false, status: 401, message: 'Organizer key required.' };
-  const hash = await sha256(token);
-  if (!safeEqual(hash, event.organizer_token)) {
-    return { ok: false, status: 403, message: 'That organizer key is not valid for this drawing.' };
-  }
+  if (!event) return { ok: false, status: 404, message: 'That exchange could not be found.' };
   return { ok: true, event };
 }

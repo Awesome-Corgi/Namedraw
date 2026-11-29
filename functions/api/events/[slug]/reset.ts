@@ -1,4 +1,4 @@
-import { getExclusions, getParticipants, requireOrganizer } from '../../../../server/db';
+import { getExclusions, getParticipants, requireEvent } from '../../../../server/db';
 import { crossOrigin, fail, json, slugFrom } from '../../../../server/http';
 import { organizerView } from '../../../../server/views';
 
@@ -8,8 +8,8 @@ export const onRequestPost: PagesFunction = async (context) => {
   const blocked = crossOrigin(request);
   if (blocked) return blocked;
 
-  const auth = await requireOrganizer(env.DB, slugFrom(context), request);
-  if (!auth.ok) return fail(auth.status, auth.message, 'unauthorized');
+  const auth = await requireEvent(env.DB, slugFrom(context));
+  if (!auth.ok) return fail(auth.status, auth.message, 'not_found');
 
   await env.DB.batch([
     env.DB.prepare('DELETE FROM assignments WHERE event_id = ?').bind(auth.event.id),

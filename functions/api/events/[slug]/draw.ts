@@ -1,7 +1,7 @@
 import {
   getExclusions,
   getParticipants,
-  requireOrganizer
+  requireEvent
 } from '../../../../server/db';
 import { runDraw } from '../../../../server/draw';
 import { crossOrigin, fail, json, slugFrom } from '../../../../server/http';
@@ -18,15 +18,14 @@ export const onRequestPost: PagesFunction = async (context) => {
   const blocked = crossOrigin(request);
   if (blocked) return blocked;
 
-  const slug = slugFrom(context);
-  const auth = await requireOrganizer(env.DB, slug, request);
-  if (!auth.ok) return fail(auth.status, auth.message, 'unauthorized');
+  const auth = await requireEvent(env.DB, slugFrom(context));
+  if (!auth.ok) return fail(auth.status, auth.message, 'not_found');
 
   if (auth.event.status === 'drawn') {
-    return fail(409, 'This drawing has already been made. Reset it to draw again.', 'already_drawn');
+    return fail(409, 'The names are already drawn. Reset first to draw again.', 'already_drawn');
   }
   if (auth.event.status === 'closed') {
-    return fail(409, 'This drawing is closed. Reopen it before drawing.', 'closed');
+    return fail(409, 'The exchange is closed. Reopen it before drawing.', 'closed');
   }
 
   const [participants, exclusions] = await Promise.all([

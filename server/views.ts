@@ -1,11 +1,56 @@
-import type { ExclusionView, OrganizerParticipant, OrganizerView, PairView } from '../shared/types';
+import type {
+  EventView,
+  ExclusionView,
+  OrganizerParticipant,
+  OrganizerView,
+  PairView,
+  PublicParticipant
+} from '../shared/types';
 import {
+  currentParticipant,
   getAssignments,
   getExclusions,
   getParticipants,
   type EventRow,
   type ParticipantRow
 } from './db';
+
+/** Public state of an exchange, with this browser's own result when it holds a claim. */
+export async function loadEventView(
+  db: D1Database,
+  event: EventRow,
+  request: Request
+): Promise<EventView> {
+  const [rows, me] = await Promise.all([
+    getParticipants(db, event.id),
+    currentParticipant(db, event.id, request, event.id)
+  ]);
+
+  const participants: PublicParticipant[] = rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    claimed: row.access_token !== null
+  }));
+
+  let result: string | null = null;
+  // A drawn result stays visible after the organizer closes the event.
+  if (me && event.drawn_at !== null) {
+    const assignments = await getAssignments(db, event.id);
+    const mine = assignments.find((assignment) => assignment.giver_id === me.id);
+    if (mine) result = rows.find((row) => row.id === mine.receiver_id)?.name ?? null;
+  }
+
+  return {
+    slug: event.id,
+    title: event.title,
+    details: event.details ?? null,
+    status: event.status,
+    participantCount: rows.length,
+    drawnAt: event.drawn_at,
+    participants,
+    me: me ? { participantId: me.id, name: me.name, result } : null
+  };
+}
 
 /** Loads the complete organizer payload, including pairings only the organizer may see. */
 export async function loadOrganizerView(db: D1Database, event: EventRow): Promise<OrganizerView> {

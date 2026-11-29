@@ -1,5 +1,5 @@
 import { randomToken } from '../../../../server/crypto';
-import { getExclusions, getParticipants, requireOrganizer } from '../../../../server/db';
+import { getExclusions, getParticipants, requireEvent } from '../../../../server/db';
 import { crossOrigin, fail, json, readJson, slugFrom } from '../../../../server/http';
 import { organizerView } from '../../../../server/views';
 import { cleanName, MAX_PARTICIPANTS, nameKey, splitNameList } from '../../../../server/validate';
@@ -13,11 +13,10 @@ export const onRequestPost: PagesFunction = async (context) => {
   const blocked = crossOrigin(request);
   if (blocked) return blocked;
 
-  const slug = slugFrom(context);
-  const auth = await requireOrganizer(env.DB, slug, request);
-  if (!auth.ok) return fail(auth.status, auth.message, 'unauthorized');
+  const auth = await requireEvent(env.DB, slugFrom(context));
+  if (!auth.ok) return fail(auth.status, auth.message, 'not_found');
   if (auth.event.status !== 'open') {
-    return fail(409, 'Participants cannot change once the drawing has started. Reset it first.', 'locked');
+    return fail(409, 'The list is locked now the names are drawn. Reset first to change it.', 'locked');
   }
 
   const body = await readJson(request);
@@ -45,7 +44,7 @@ export const onRequestPost: PagesFunction = async (context) => {
   if (existing.length + candidates.length > MAX_PARTICIPANTS) {
     return fail(
       400,
-      `A drawing holds up to ${MAX_PARTICIPANTS} people. Remove someone before adding more.`,
+      `An exchange holds up to ${MAX_PARTICIPANTS} people. Remove someone before adding more.`,
       'too_many'
     );
   }

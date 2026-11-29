@@ -1,4 +1,4 @@
-import { getAssignments, getExclusions, getParticipants, requireOrganizer } from '../../../../server/db';
+import { getAssignments, getExclusions, getParticipants, requireEvent } from '../../../../server/db';
 import { crossOrigin, fail, json, readJson, slugFrom } from '../../../../server/http';
 import { organizerView } from '../../../../server/views';
 
@@ -8,13 +8,13 @@ export const onRequestPost: PagesFunction = async (context) => {
   const blocked = crossOrigin(request);
   if (blocked) return blocked;
 
-  const auth = await requireOrganizer(env.DB, slugFrom(context), request);
-  if (!auth.ok) return fail(auth.status, auth.message, 'unauthorized');
+  const auth = await requireEvent(env.DB, slugFrom(context));
+  if (!auth.ok) return fail(auth.status, auth.message, 'not_found');
 
   const body = await readJson(request);
   if (!body.ok) return body.response;
   if (typeof body.value.closed !== 'boolean') {
-    return fail(400, 'Say whether the drawing should be closed or reopened.', 'bad_status');
+    return fail(400, 'Say whether the exchange should be closed or reopened.', 'bad_status');
   }
 
   const now = Date.now();

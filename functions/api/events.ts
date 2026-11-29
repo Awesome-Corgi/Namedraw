@@ -4,9 +4,8 @@ import { crossOrigin, fail, json, readJson } from '../../server/http';
 import { cleanDetails, cleanTitle, nameKey, splitNameList } from '../../server/validate';
 
 /**
- * POST /api/events — creates a single drawing event and returns its organizer key once.
- * Accepts an optional details line and an optional pasted list of names, so the
- * whole list can be set up in one step.
+ * POST /api/events — sets up the exchange and its people in one step.
+ * Accepts an optional details line and an optional pasted list of names.
  */
 export const onRequestPost: PagesFunction = async ({ request, env }) => {
   const blocked = crossOrigin(request);
@@ -16,7 +15,7 @@ export const onRequestPost: PagesFunction = async ({ request, env }) => {
   if (!body.ok) return body.response;
 
   const title = cleanTitle(body.value.title);
-  if (!title) return fail(400, 'Give your drawing a title between 2 and 80 characters.', 'bad_title');
+  if (!title) return fail(400, 'Give the exchange a name between 2 and 80 characters.', 'bad_title');
 
   const details = cleanDetails(body.value.details);
   const rawDetails = body.value.details;
@@ -34,8 +33,8 @@ export const onRequestPost: PagesFunction = async ({ request, env }) => {
   }
 
   const now = Date.now();
-  const organizerToken = randomToken(32);
-  const organizerHash = await sha256(organizerToken);
+  // Kept only so the schema stays as it is; the secret is never shown or used again.
+  const organizerHash = await sha256(randomToken(32));
 
   for (let attempt = 0; attempt < 6; attempt++) {
     const slug = randomSlug(10);
@@ -52,11 +51,8 @@ export const onRequestPost: PagesFunction = async ({ request, env }) => {
       )
     ];
     await env.DB.batch(statements);
-    return json(
-      { slug, title, details, organizerToken, participants: names.length },
-      201
-    );
+    return json({ slug, title, details, participants: names.length }, 201);
   }
 
-  return fail(503, 'Could not reserve a link for this drawing. Please try again.', 'busy');
+  return fail(503, 'Could not set up the exchange. Please try again.', 'busy');
 };

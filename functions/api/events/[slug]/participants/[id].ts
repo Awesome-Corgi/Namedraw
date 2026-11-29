@@ -1,4 +1,4 @@
-import { getExclusions, getParticipants, requireOrganizer } from '../../../../../server/db';
+import { getExclusions, getParticipants, requireEvent } from '../../../../../server/db';
 import { crossOrigin, fail, idFrom, json, readJson, slugFrom } from '../../../../../server/http';
 import { organizerView } from '../../../../../server/views';
 import { cleanName, nameKey } from '../../../../../server/validate';
@@ -24,10 +24,10 @@ export const onRequestPatch: PagesFunction = async (context) => {
   const blocked = crossOrigin(request);
   if (blocked) return blocked;
 
-  const auth = await requireOrganizer(env.DB, slugFrom(context), request);
-  if (!auth.ok) return fail(auth.status, auth.message, 'unauthorized');
+  const auth = await requireEvent(env.DB, slugFrom(context));
+  if (!auth.ok) return fail(auth.status, auth.message, 'not_found');
   if (auth.event.status !== 'open') {
-    return fail(409, 'Names are locked once the drawing has started. Reset it first.', 'locked');
+    return fail(409, 'Names are locked now the names are drawn. Reset first to change them.', 'locked');
   }
 
   const body = await readJson(request);
@@ -60,10 +60,10 @@ export const onRequestDelete: PagesFunction = async (context) => {
   const blocked = crossOrigin(request);
   if (blocked) return blocked;
 
-  const auth = await requireOrganizer(env.DB, slugFrom(context), request);
-  if (!auth.ok) return fail(auth.status, auth.message, 'unauthorized');
+  const auth = await requireEvent(env.DB, slugFrom(context));
+  if (!auth.ok) return fail(auth.status, auth.message, 'not_found');
   if (auth.event.status !== 'open') {
-    return fail(409, 'Participants are locked once the drawing has started. Reset it first.', 'locked');
+    return fail(409, 'The list is locked now the names are drawn. Reset first to change it.', 'locked');
   }
 
   const participantId = idFrom(context);

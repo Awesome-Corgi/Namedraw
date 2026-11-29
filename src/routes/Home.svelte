@@ -1,7 +1,7 @@
 <script lang="ts">
   import { api, ApiError } from '../lib/api';
-  import { navigate } from '../lib/router.svelte';
-  import { saveOrganizerKey } from '../lib/storage';
+
+  let { oncreated }: { oncreated: () => void | Promise<void> } = $props();
 
   let title = $state('');
   let details = $state('');
@@ -21,18 +21,16 @@
     if (busy) return;
     const trimmed = title.trim();
     if (trimmed.length < 2) {
-      error = 'Give your exchange a name of at least two characters.';
+      error = 'Give the exchange a name.';
       return;
     }
     busy = true;
     error = '';
     try {
-      const result = await api.createEvent(trimmed, details.trim(), names.trim());
-      saveOrganizerKey(result.slug, result.organizerToken);
-      navigate(`/o/${result.slug}`);
+      await api.createEvent(trimmed, details.trim(), names.trim());
+      await oncreated();
     } catch (caught) {
-      error =
-        caught instanceof ApiError ? caught.message : 'The list could not be created. Please try again.';
+      error = caught instanceof ApiError ? caught.message : 'The exchange could not be made. Try again.';
       busy = false;
     }
   }
@@ -40,11 +38,11 @@
 
 <div class="shell shell--narrow start">
   <div class="panel panel-stitch start-panel">
-    <p class="section-label">New exchange</p>
-    <h1 class="panel-title">Set up your Secret Santa</h1>
+    <p class="section-label">Start here</p>
+    <h1 class="panel-title">Set up the Secret Santa</h1>
     <p class="panel-intro">
-      Name it, add your people, and draw. Everyone gets one link, picks their own name, and sees
-      only the gift that is theirs.
+      Add everyone once, then share one link. Each person picks their own name and sees only who
+      they are buying for.
     </p>
 
     <form onsubmit={create} class="start-form">
@@ -63,14 +61,14 @@
       </div>
 
       <div class="field">
-        <label class="label" for="drawing-details">Details <span class="optional">optional</span></label>
+        <label class="label" for="drawing-details">A line for everyone <span class="optional">optional</span></label>
         <input
           id="drawing-details"
           class="input"
           type="text"
           bind:value={details}
           maxlength="140"
-          placeholder="Gifts around $50 · Friday 25 December · Re-gifts welcome"
+          placeholder="Gifts around $50 · Christmas Day"
           autocomplete="off"
         />
       </div>
@@ -87,17 +85,17 @@
           spellcheck="false"
         ></textarea>
         <p class="hint">
-          One name per line or comma-separated.{#if nameCount > 0} {nameCount} ready to add.{/if}
-          You can add or edit names on the next screen.
+          One name per line or comma-separated.{#if nameCount > 0} {nameCount} ready.{/if}
+          You can change them afterwards.
         </p>
       </div>
 
       <button class="btn btn-primary start-submit" type="submit" disabled={busy}>
         {#if busy}
           <span class="spinner"></span>
-          Wrapping…
+          Setting up…
         {:else}
-          Create the exchange
+          Set up the draw
         {/if}
       </button>
     </form>
@@ -105,10 +103,6 @@
     {#if error}
       <p class="alert start-error" role="alert">{error}</p>
     {/if}
-
-    <p class="hint start-hint">
-      You will get a receiving link to send to everyone, plus an organizer link for yourself.
-    </p>
   </div>
 </div>
 
@@ -151,9 +145,5 @@
 
   .start-error {
     margin-top: 14px;
-  }
-
-  .start-hint {
-    margin-top: 16px;
   }
 </style>

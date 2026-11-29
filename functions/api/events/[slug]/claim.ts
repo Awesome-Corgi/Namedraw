@@ -4,8 +4,8 @@ import { crossOrigin, fail, json, readJson, slugFrom } from '../../../../server/
 
 /**
  * POST /api/events/:slug/claim  { participantId }
- * Binds this browser to one participant row with an unguessable private key.
- * Selecting a name alone never grants access again — the key in an HttpOnly
+ * Binds this browser to one person with an unguessable private token.
+ * Picking a name alone never grants access again — the token in an HttpOnly
  * cookie is what proves identity on every later visit.
  */
 export const onRequestPost: PagesFunction = async (context) => {
@@ -15,9 +15,9 @@ export const onRequestPost: PagesFunction = async (context) => {
 
   const slug = slugFrom(context);
   const event = await getEvent(env.DB, slug);
-  if (!event) return fail(404, 'That drawing could not be found.', 'not_found');
+  if (!event) return fail(404, 'That exchange could not be found.', 'not_found');
   if (event.status === 'closed') {
-    return fail(409, 'This drawing is closed, so names can no longer be claimed.', 'closed');
+    return fail(409, 'The exchange is closed, so names can no longer be claimed.', 'closed');
   }
 
   const body = await readJson(request);
@@ -38,7 +38,7 @@ export const onRequestPost: PagesFunction = async (context) => {
   if (participant.access_token) {
     return fail(
       409,
-      'That name has already been claimed on another device. Ask the organizer to release it if it is yours.',
+      'That name is already taken on another device. Ask the organizer to release it if it is yours.',
       'claimed'
     );
   }

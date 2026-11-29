@@ -2,7 +2,6 @@
   import Brand from './components/Brand.svelte';
   import Snowfall from './components/Snowfall.svelte';
   import { router, startRouter } from './lib/router.svelte';
-  import Home from './routes/Home.svelte';
   import NotFound from './routes/NotFound.svelte';
   import Organizer from './routes/Organizer.svelte';
   import Participant from './routes/Participant.svelte';
@@ -16,18 +15,15 @@
 <div class="app-layer">
   <header class="shell site-header">
     <Brand />
-
   </header>
 
   <main>
-    {#key route}
+    {#key route.name}
       <div class="route-fade">
-        {#if route.name === 'home'}
-          <Home />
-        {:else if route.name === 'event'}
-          <Participant slug={route.slug} />
-        {:else if route.name === 'organizer'}
-          <Organizer slug={route.slug} />
+        {#if route.name === 'organizer'}
+          <Organizer />
+        {:else if route.name === 'receiver'}
+          <Participant />
         {:else}
           <NotFound />
         {/if}
@@ -36,7 +32,7 @@
   </main>
 
   <footer class="shell site-footer">
-    <span>Namedraw · one link, one private name each</span>
+    <span>Namedraw · a Christmas name draw</span>
   </footer>
 </div>
 
@@ -45,5 +41,4 @@
     position: relative;
     z-index: 1;
   }
-
 </style>

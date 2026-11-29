@@ -7,7 +7,7 @@ export interface PublicParticipant {
   claimed: boolean;
 }
 
-/** What a participant (and any visitor) can read about an event. */
+/** What a participant (and any visitor) can read about an exchange. */
 export interface EventView {
   slug: string;
   title: string;
@@ -16,7 +16,7 @@ export interface EventView {
   participantCount: number;
   drawnAt: number | null;
   participants: PublicParticipant[];
-  /** Present only when this browser holds a valid private access key. */
+  /** Present only when this browser holds a valid private access token. */
   me: { participantId: string; name: string; result: string | null } | null;
 }
 
@@ -45,7 +45,7 @@ export interface OrganizerView {
   drawnAt: number | null;
   participants: OrganizerParticipant[];
   exclusions: ExclusionView[];
-  /** Only ever returned to the organizer, and only after a draw. */
+  /** Only on the organizer page, and only after a draw. */
   pairs: PairView[] | null;
 }
 
@@ -53,7 +53,6 @@ export interface CreateEventResponse {
   slug: string;
   title: string;
   details: string | null;
-  organizerToken: string;
   participants: number;
 }
 

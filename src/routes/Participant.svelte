@@ -3,42 +3,47 @@
   import { api, ApiError } from '../lib/api';
   import type { EventView } from '../../shared/types';
 
-  let { slug }: { slug: string } = $props();
-
   let loading = $state(true);
   let view = $state<EventView | null>(null);
   let error = $state('');
+  let missing = $state(false);
   let claimError = $state('');
   let confirmId = $state<string | null>(null);
   let claiming = $state(false);
 
   const statusLabel: Record<EventView['status'], string> = {
-    open: 'Open',
+    open: 'Names not drawn',
     drawn: 'Names drawn',
     closed: 'Closed'
   };
 
   async function refresh() {
     try {
-      view = await api.getEvent(slug);
+      view = await api.getActiveEvent();
+      missing = false;
       error = '';
     } catch (caught) {
-      error = caught instanceof ApiError ? caught.message : 'This drawing could not be loaded.';
+      if (caught instanceof ApiError && caught.code === 'no_event') {
+        missing = true;
+        error = '';
+      } else {
+        error = caught instanceof ApiError ? caught.message : 'The exchange could not be loaded.';
+      }
     } finally {
       loading = false;
     }
   }
 
   async function claim(participantId: string) {
-    if (claiming) return;
+    if (!view || claiming) return;
     claiming = true;
     claimError = '';
     try {
-      await api.claim(slug, participantId);
+      await api.claim(view.slug, participantId);
       confirmId = null;
       await refresh();
     } catch (caught) {
-      claimError = caught instanceof ApiError ? caught.message : 'That name could not be claimed.';
+      claimError = caught instanceof ApiError ? caught.message : 'That name could not be taken.';
       confirmId = null;
       await refresh();
     } finally {
@@ -47,7 +52,6 @@
   }
 
   $effect(() => {
-    void slug;
     void refresh();
   });
 
@@ -63,20 +67,31 @@
       <span class="spinner"></span>
       <p>Opening the invitation…</p>
     </div>
+  {:else if missing}
+    <div class="panel">
+      <p class="section-label">Not yet</p>
+      <h1 class="panel-title">Nothing to pick yet</h1>
+      <p class="panel-intro">
+        The exchange hasn't been set up. Ask whoever is organizing it for the link.
+      </p>
+      <div class="btn-row panel-actions">
+        <button class="btn btn-quiet" type="button" onclick={refresh}>Check again</button>
+      </div>
+    </div>
   {:else if error && !view}
     <div class="panel">
-      <p class="section-label">Not found</p>
-      <h1 class="panel-title">That drawing is not here</h1>
+      <p class="section-label">Something went wrong</p>
+      <h1 class="panel-title">The exchange couldn't be opened</h1>
       <p class="panel-intro">{error}</p>
       <div class="btn-row panel-actions">
-        <a class="btn btn-primary" href="/">Back to Namedraw</a>
+        <button class="btn btn-primary" type="button" onclick={refresh}>Try again</button>
       </div>
     </div>
   {:else if view}
     <div class="panel panel-stitch event-panel">
       <div class="event-head">
         <div class="event-heading">
-          <p class="section-label">You are invited</p>
+          <p class="section-label">You're invited</p>
           <h1 class="event-title">{view.title}</h1>
           {#if view.details}
             <p class="event-details">{view.details}</p>
@@ -86,19 +101,17 @@
       </div>
       <p class="event-meta">
         {view.participantCount}
-        {view.participantCount === 1 ? 'person' : 'people'} ·
-        {claimedCount} joined
+        {view.participantCount === 1 ? 'person' : 'people'} · {claimedCount} joined
       </p>
     </div>
 
     {#if view.me}
-      {@const me = view.me}
-      {#if me.result}
+      {#if view.me.result}
         <div class="panel reveal-panel">
-          <p class="section-label">Your private result</p>
-          <GiftReveal recipient={me.result} giverName={me.name} />
+          <p class="section-label">Your person</p>
+          <GiftReveal recipient={view.me.result} giverName={view.me.name} />
           {#if view.status === 'closed'}
-            <p class="hint reveal-closed">The organizer has closed the drawing. Your gift is still yours.</p>
+            <p class="hint reveal-closed">The exchange is closed. Your gift is still yours.</p>
           {/if}
         </div>
       {:else if view.status === 'open'}
@@ -116,43 +129,42 @@
               <circle cx="40" cy="23" r="4" fill="#F8F1E1" />
             </svg>
           </div>
-          <h2 class="panel-title">You're in, {me.name}</h2>
+          <h2 class="panel-title">You're in, {view.me.name}</h2>
           <p class="panel-intro">
-            Your gift is wrapped and waiting for the draw. Come back to this same link to unwrap it.
+            The names haven't been drawn yet. Open this same link again after the draw to see who
+            you have.
           </p>
         </div>
       {:else if view.status === 'closed'}
         <div class="panel">
           <p class="section-label">Closed</p>
-          <h2 class="panel-title">This drawing has been closed</h2>
+          <h2 class="panel-title">The exchange is closed</h2>
           <p class="panel-intro">
-            The organizer closed it before the names were drawn. Ask them to reopen it if you still
-            need your name.
+            Ask the organizer to reopen it if you still need your name.
           </p>
         </div>
       {:else}
         <div class="panel waiting-panel">
           <p class="section-label">One moment</p>
-          <h2 class="panel-title">Your gift is still being wrapped</h2>
-          <p class="panel-intro">Refresh this page in a moment, or ask the organizer to check it.</p>
+          <h2 class="panel-title">Not quite ready</h2>
+          <p class="panel-intro">Refresh this page in a moment.</p>
         </div>
       {/if}
     {:else if view.status === 'closed'}
       <div class="panel">
         <p class="section-label">Closed</p>
-        <h2 class="panel-title">This drawing has been closed</h2>
+        <h2 class="panel-title">The exchange is closed</h2>
         <p class="panel-intro">
-          The organizer closed this drawing, so names can no longer be claimed. Ask them to reopen
-          it if you still need to join.
+          Names can't be picked now. Ask the organizer to reopen it if you still need to join.
         </p>
       </div>
     {:else}
       <div class="panel picker-panel">
-        <p class="section-label">Find your name</p>
-        <h2 class="panel-title">Pick your name</h2>
+        <p class="section-label">Pick your name</p>
+        <h2 class="panel-title">Which one is you?</h2>
         <p class="panel-intro">
-          Tap your own name once. This browser remembers you, so you can come back to this link to
-          unwrap your gift.
+          Tap your name. This browser remembers it, so you can come back to this page to see who
+          you are buying for.
         </p>
 
         {#if claimError}
@@ -173,17 +185,17 @@
             >
               <span class="name-text">{participant.name}</span>
               {#if participant.claimed}
-                <span class="chip-flag">Claimed</span>
+                <span class="chip-flag">Taken</span>
               {/if}
             </button>
           {/each}
         </div>
 
         {#if view.participants.length === 0}
-          <p class="empty">The organizer hasn't added anyone yet. Check back in a moment.</p>
+          <p class="empty">No names on the list yet. Check back in a moment.</p>
         {:else if claimedCount === view.participants.length}
           <p class="empty claimed-note">
-            Every name has been claimed. If yours was taken by mistake, ask the organizer to release
+            Every name has been picked. If yours was taken by mistake, ask the organizer to release
             it.
           </p>
         {/if}
@@ -191,8 +203,7 @@
         {#if confirmId}
           <div class="confirm-bar">
             <p>
-              Claim <strong>{pendingName}</strong> as you? Only this browser will be able to open
-              that gift.
+              Claim <strong>{pendingName}</strong> as you? Only this browser can open your gift.
             </p>
             <div class="btn-row">
               <button
@@ -201,7 +212,7 @@
                 disabled={claiming}
                 onclick={() => claim(confirmId!)}
               >
-                {claiming ? 'Claiming…' : "Yes, that's me"}
+                {claiming ? 'Saving…' : "Yes, that's me"}
               </button>
               <button
                 class="btn btn-quiet"
@@ -216,7 +227,6 @@
         {/if}
       </div>
     {/if}
-
   {/if}
 </div>
 
@@ -402,5 +412,4 @@
   .confirm-bar strong {
     color: var(--forest-900);
   }
-
 </style>

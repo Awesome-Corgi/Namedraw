@@ -1,19 +1,18 @@
-export type Route =
-  | { name: 'home' }
-  | { name: 'event'; slug: string }
-  | { name: 'organizer'; slug: string }
-  | { name: 'missing' };
+export type Route = { name: 'organizer' } | { name: 'receiver' } | { name: 'missing' };
 
-const SLUG = /^[a-z0-9]{4,24}$/;
+const OLD_SLUG = /^[a-z0-9]{4,24}$/;
 
 function parse(pathname: string): Route {
   const parts = pathname.replace(/\/+$/, '').split('/').filter(Boolean);
-  if (parts.length === 0) return { name: 'home' };
-  if (parts.length === 2) {
-    const slug = parts[1].toLowerCase();
-    if (!SLUG.test(slug)) return { name: 'missing' };
-    if (parts[0] === 'e') return { name: 'event', slug };
-    if (parts[0] === 'o') return { name: 'organizer', slug };
+  if (parts.length === 0) return { name: 'organizer' };
+  if (parts.length === 1) {
+    const name = parts[0].toLowerCase();
+    if (name === 'organizer' || name === 'receiver') return { name };
+  }
+  // Links shared before the addresses were simplified keep working.
+  if (parts.length === 2 && OLD_SLUG.test(parts[1].toLowerCase())) {
+    if (parts[0] === 'o') return { name: 'organizer' };
+    if (parts[0] === 'e') return { name: 'receiver' };
   }
   return { name: 'missing' };
 }

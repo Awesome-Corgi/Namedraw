@@ -2,19 +2,18 @@ import {
   getAssignments,
   getExclusions,
   getParticipants,
-  requireOrganizer
+  requireEvent
 } from '../../../../server/db';
 import { fail, json, slugFrom } from '../../../../server/http';
 import { organizerView } from '../../../../server/views';
 import type { PairView } from '../../../../shared/types';
 
-/** GET /api/events/:slug/organizer — full organizer dashboard state. */
+/** GET /api/events/:slug/organizer — the dashboard state, pairings included. */
 export const onRequestGet: PagesFunction = async (context) => {
-  const { request, env } = context;
-  const slug = slugFrom(context);
+  const { env } = context;
 
-  const auth = await requireOrganizer(env.DB, slug, request);
-  if (!auth.ok) return fail(auth.status, auth.message, 'unauthorized');
+  const auth = await requireEvent(env.DB, slugFrom(context));
+  if (!auth.ok) return fail(auth.status, auth.message, 'not_found');
 
   const [participants, exclusions, assignments] = await Promise.all([
     getParticipants(env.DB, auth.event.id),

@@ -5,12 +5,10 @@
 <div class="shell shell--narrow">
   <div class="panel">
     <p class="section-label">Lost in the snow</p>
-    <h1 class="panel-title">This page isn't wrapped yet</h1>
-    <p class="panel-intro">
-      The link may be incomplete, or the drawing may belong to a different event.
-    </p>
+    <h1 class="panel-title">Nothing here</h1>
+    <p class="panel-intro">Check the link, or start again from the organizer page.</p>
     <div class="btn-row" style="margin-top: 20px">
-      <a class="btn btn-primary" href="/">Back to Namedraw</a>
+      <a class="btn btn-primary" href="/organizer">Go to the organizer page</a>
     </div>
   </div>
 </div>

@@ -17,14 +17,9 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(
-  path: string,
-  init: RequestInit = {},
-  organizerToken?: string
-): Promise<T> {
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
   if (init.body !== undefined) headers.set('content-type', 'application/json');
-  if (organizerToken) headers.set('x-organizer-token', organizerToken);
 
   let response: Response;
   try {
@@ -34,7 +29,7 @@ async function request<T>(
       credentials: 'same-origin'
     });
   } catch {
-    throw new ApiError('Could not reach the drawing. Check your connection and try again.', 0);
+    throw new ApiError('Could not reach the site. Check your connection and try again.', 0);
   }
 
   const payload: unknown = await response.json().catch(() => null);
@@ -61,12 +56,13 @@ export const api = {
     });
   },
 
-  getEvent(slug: string): Promise<EventView> {
-    return request<EventView>(`/api/events/${slug}`);
+  /** The one exchange this site runs, at /receiver. */
+  getActiveEvent(): Promise<EventView> {
+    return request<EventView>('/api/event');
   },
 
-  getOrganizer(slug: string, token: string): Promise<OrganizerView> {
-    return request<OrganizerView>(`/api/events/${slug}/organizer`, {}, token);
+  getOrganizer(slug: string): Promise<OrganizerView> {
+    return request<OrganizerView>(`/api/events/${slug}/organizer`);
   },
 
   claim(slug: string, participantId: string): Promise<{ ok: boolean }> {
@@ -76,95 +72,78 @@ export const api = {
     });
   },
 
-  addParticipant(slug: string, token: string, name: string): Promise<ParticipantsResponse> {
-    return request<ParticipantsResponse>(
-      `/api/events/${slug}/participants`,
-      { method: 'POST', body: JSON.stringify({ name }) },
-      token
-    );
+  addParticipant(slug: string, name: string): Promise<ParticipantsResponse> {
+    return request<ParticipantsResponse>(`/api/events/${slug}/participants`, {
+      method: 'POST',
+      body: JSON.stringify({ name })
+    });
   },
 
-  addParticipants(slug: string, token: string, list: string): Promise<ParticipantsResponse> {
-    return request<ParticipantsResponse>(
-      `/api/events/${slug}/participants`,
-      { method: 'POST', body: JSON.stringify({ list }) },
-      token
-    );
+  addParticipants(slug: string, list: string): Promise<ParticipantsResponse> {
+    return request<ParticipantsResponse>(`/api/events/${slug}/participants`, {
+      method: 'POST',
+      body: JSON.stringify({ list })
+    });
   },
 
-  renameParticipant(
-    slug: string,
-    token: string,
-    participantId: string,
-    name: string
-  ): Promise<OrganizerView> {
-    return request<OrganizerView>(
-      `/api/events/${slug}/participants/${participantId}`,
-      { method: 'PATCH', body: JSON.stringify({ name }) },
-      token
-    );
+  renameParticipant(slug: string, participantId: string, name: string): Promise<OrganizerView> {
+    return request<OrganizerView>(`/api/events/${slug}/participants/${participantId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ name })
+    });
   },
 
-  releaseClaim(slug: string, token: string, participantId: string): Promise<OrganizerView> {
-    return request<OrganizerView>(
-      `/api/events/${slug}/release`,
-      { method: 'POST', body: JSON.stringify({ participantId }) },
-      token
-    );
+  releaseClaim(slug: string, participantId: string): Promise<OrganizerView> {
+    return request<OrganizerView>(`/api/events/${slug}/release`, {
+      method: 'POST',
+      body: JSON.stringify({ participantId })
+    });
   },
 
-  removeParticipant(slug: string, token: string, participantId: string): Promise<OrganizerView> {
-    return request<OrganizerView>(
-      `/api/events/${slug}/participants/${participantId}`,
-      { method: 'DELETE' },
-      token
-    );
+  removeParticipant(slug: string, participantId: string): Promise<OrganizerView> {
+    return request<OrganizerView>(`/api/events/${slug}/participants/${participantId}`, {
+      method: 'DELETE'
+    });
   },
 
   addRule(
     slug: string,
-    token: string,
     giverId: string,
     receiverId: string,
     mutual: boolean
   ): Promise<OrganizerView> {
-    return request<OrganizerView>(
-      `/api/events/${slug}/exclusions`,
-      { method: 'POST', body: JSON.stringify({ giverId, receiverId, mutual }) },
-      token
-    );
+    return request<OrganizerView>(`/api/events/${slug}/exclusions`, {
+      method: 'POST',
+      body: JSON.stringify({ giverId, receiverId, mutual })
+    });
   },
 
   removeRule(
     slug: string,
-    token: string,
     giverId: string,
     receiverId: string,
     mutual: boolean
   ): Promise<OrganizerView> {
     const query = new URLSearchParams({ giver: giverId, receiver: receiverId });
     if (mutual) query.set('mutual', '1');
-    return request<OrganizerView>(
-      `/api/events/${slug}/exclusions?${query.toString()}`,
-      { method: 'DELETE' },
-      token
-    );
+    return request<OrganizerView>(`/api/events/${slug}/exclusions?${query.toString()}`, {
+      method: 'DELETE'
+    });
   },
 
-  draw(slug: string, token: string): Promise<OrganizerView> {
-    return request<OrganizerView>(`/api/events/${slug}/draw`, { method: 'POST' }, token);
+  draw(slug: string): Promise<OrganizerView> {
+    return request<OrganizerView>(`/api/events/${slug}/draw`, { method: 'POST' });
   },
 
-  reset(slug: string, token: string): Promise<OrganizerView> {
-    return request<OrganizerView>(`/api/events/${slug}/reset`, { method: 'POST' }, token);
+  reset(slug: string): Promise<OrganizerView> {
+    return request<OrganizerView>(`/api/events/${slug}/reset`, { method: 'POST' });
   },
 
-  setClosed(slug: string, token: string, closed: boolean): Promise<OrganizerView> {
-    return request<OrganizerView>(
-      `/api/events/${slug}/status`,
-      { method: 'POST', body: JSON.stringify({ closed }) },
-      token
-    );
+  setClosed(slug: string, closed: boolean): Promise<OrganizerView> {
+    return request<OrganizerView>(`/api/events/${slug}/status`, {
+      method: 'POST',
+      body: JSON.stringify({ closed })
+    });
   }
 };
 

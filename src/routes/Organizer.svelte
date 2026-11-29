@@ -1,20 +1,17 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
   import CopyButton from '../components/CopyButton.svelte';
+  import Setup from './Home.svelte';
   import { api, ApiError } from '../lib/api';
-  import { forgetOrganizerKey, readOrganizerKey, saveOrganizerKey } from '../lib/storage';
   import type { OrganizerView } from '../../shared/types';
 
-  let { slug }: { slug: string } = $props();
-
-  let token = $state('');
+  let slug = $state('');
   let view = $state<OrganizerView | null>(null);
   let loading = $state(true);
+  let needsSetup = $state(false);
   let error = $state('');
   let notice = $state('');
   let busy = $state('');
-  let keyInput = $state('');
-  let keyError = $state('');
 
   let newName = $state('');
   let bulkOpen = $state(false);
@@ -33,10 +30,11 @@
   let refreshing = $state(false);
   let noticeTimer: ReturnType<typeof setTimeout> | undefined;
 
-  const shareLink = $derived(`${location.origin}/e/${slug}`);
-  const organizerLink = $derived(`${location.origin}/o/${slug}`);
+  const shareLink = $derived(`${location.origin}/receiver`);
   const statusText = $derived(
-    view ? ({ open: 'Open', drawn: 'Names drawn', closed: 'Closed' } as const)[view.status] : ''
+    view
+      ? ({ open: 'Names not drawn', drawn: 'Names drawn', closed: 'Closed' } as const)[view.status]
+      : ''
   );
   const claimedCount = $derived(view?.participants.filter((person) => person.claimed).length ?? 0);
   const nameById = $derived(new Map((view?.participants ?? []).map((person) => [person.id, person.name])));
@@ -72,23 +70,20 @@
   });
 
   async function load() {
-    token = readOrganizerKey(slug);
-    if (!token) {
-      loading = false;
-      return;
-    }
     loading = true;
     try {
-      view = await api.getOrganizer(slug, token);
+      const active = await api.getActiveEvent();
+      slug = active.slug;
+      view = await api.getOrganizer(slug);
+      needsSetup = false;
       rulesOpen = view.exclusions.length > 0;
       error = '';
     } catch (caught) {
-      if (caught instanceof ApiError && (caught.status === 401 || caught.status === 403)) {
-        forgetOrganizerKey(slug);
-        token = '';
-        keyError = caught.message;
+      if (caught instanceof ApiError && caught.code === 'no_event') {
+        needsSetup = true;
+        error = '';
       } else {
-        error = caught instanceof ApiError ? caught.message : 'The dashboard could not be loaded.';
+        error = caught instanceof ApiError ? caught.message : 'The page could not be loaded.';
       }
     } finally {
       loading = false;
@@ -97,10 +92,10 @@
 
   /** Quietly re-reads joins and status without disturbing the page. */
   async function refresh() {
-    if (!token || !view || busy || refreshing) return;
+    if (!slug || !view || busy || refreshing) return;
     refreshing = true;
     try {
-      view = await api.getOrganizer(slug, token);
+      view = await api.getOrganizer(slug);
       error = '';
     } catch {
       // Keep the last good view; a background refresh must never blank the page.
@@ -146,7 +141,7 @@
     busy = 'add';
     error = '';
     try {
-      view = await api.addParticipant(slug, token, name);
+      view = await api.addParticipant(slug, name);
       newName = '';
       toast(`${name} is on the list.`);
     } catch (caught) {
@@ -161,7 +156,7 @@
     busy = 'bulk';
     error = '';
     try {
-      const response = await api.addParticipants(slug, token, bulkText);
+      const response = await api.addParticipants(slug, bulkText);
       view = response;
       bulkText = '';
       const skipped = response.skipped?.length ?? 0;
@@ -188,7 +183,7 @@
     if (!editingId) return;
     const name = editName.trim();
     if (!name) return;
-    const ok = await act('rename', () => api.renameParticipant(slug, token, editingId!, name), 'Name updated.');
+    const ok = await act('rename', () => api.renameParticipant(slug, editingId!, name), 'Name updated.');
     if (ok) {
       editingId = null;
       editName = '';
@@ -198,20 +193,20 @@
   async function release(participantId: string) {
     const ok = await act(
       'release',
-      () => api.releaseClaim(slug, token, participantId),
+      () => api.releaseClaim(slug, participantId),
       'Claim released — that name can be claimed again.'
     );
     if (ok) releasingId = null;
   }
 
   async function remove(participantId: string) {
-    const ok = await act('remove', () => api.removeParticipant(slug, token, participantId), 'Participant removed.');
+    const ok = await act('remove', () => api.removeParticipant(slug, participantId), 'Name removed.');
     if (ok) removingId = null;
   }
 
   async function addRule() {
     if (!canRule) return;
-    const ok = await act('rule', () => api.addRule(slug, token, giverId, receiverId, mutual), 'Restriction added.');
+    const ok = await act('rule', () => api.addRule(slug, giverId, receiverId, mutual), 'Rule added.');
     if (ok) {
       receiverId = '';
       rulesOpen = true;
@@ -221,42 +216,24 @@
   async function removeRule(rule: RuleRow) {
     await act(
       'rule',
-      () => api.removeRule(slug, token, rule.giverId, rule.receiverId, rule.mutual),
-      'Restriction removed.'
+      () => api.removeRule(slug, rule.giverId, rule.receiverId, rule.mutual),
+      'Rule removed.'
     );
   }
 
   async function draw() {
-    await act('draw', () => api.draw(slug, token), 'Names drawn — everyone can open their result now.');
+    await act('draw', () => api.draw(slug), 'Names drawn — everyone can open their result now.');
   }
 
   async function reset() {
-    const ok = await act('reset', () => api.reset(slug, token), 'Drawing reset. You can adjust and draw again.');
+    const ok = await act('reset', () => api.reset(slug), 'Reset. You can change the list and draw again.');
     if (ok) confirmReset = false;
   }
 
   async function toggleClosed() {
     if (!view) return;
     const closing = view.status !== 'closed';
-    await act('status', () => api.setClosed(slug, token, closing), closing ? 'Drawing closed.' : 'Drawing reopened.');
-  }
-
-  function useKey(event: SubmitEvent) {
-    event.preventDefault();
-    const candidate = keyInput.trim();
-    if (!candidate) return;
-    saveOrganizerKey(slug, candidate);
-    token = candidate;
-    keyInput = '';
-    keyError = '';
-    void load();
-  }
-
-  function forgetKey() {
-    forgetOrganizerKey(slug);
-    token = '';
-    view = null;
-    keyError = 'The organizer key was removed from this browser.';
+    await act('status', () => api.setClosed(slug, closing), closing ? 'Exchange closed.' : 'Exchange reopened.');
   }
 
   function selectAll(event: FocusEvent) {
@@ -265,53 +242,25 @@
   }
 </script>
 
-<div class="shell organizer">
-  {#if loading && !view}
-    <div class="panel loading-panel">
-      <span class="spinner"></span>
-      <p>Unwrapping your organizer page…</p>
-    </div>
-  {:else if !token}
-    <div class="panel panel-stitch key-panel">
-      <p class="section-label">Organizer access</p>
-      <h1 class="panel-title">Your organizer key</h1>
-      <p class="panel-intro">
-        This browser does not hold the key for this drawing. Paste the key that was shown when you
-        created it — it is the only way to manage the draw.
-      </p>
-      {#if keyError}
-        <p class="alert key-alert" role="alert">{keyError}</p>
-      {/if}
-      <form class="field-row key-form" onsubmit={useKey}>
-        <div class="field">
-          <label class="label" for="organizer-key">Organizer key</label>
-          <input
-            id="organizer-key"
-            class="input"
-            type="text"
-            bind:value={keyInput}
-            autocomplete="off"
-            spellcheck="false"
-            placeholder="Paste your key"
-          />
-        </div>
-        <button class="btn btn-primary" type="submit" disabled={!keyInput.trim()}>Open dashboard</button>
-      </form>
-      <p class="hint key-hint">
-        Lost the key? A new drawing takes about a minute — the names can be pasted in again.
-      </p>
-    </div>
-  {:else if !view}
-    <div class="panel">
-      <p class="section-label">Something went wrong</p>
-      <h1 class="panel-title">This dashboard could not be opened</h1>
-      <p class="panel-intro">{error || 'Please refresh the page and try again.'}</p>
-      <div class="btn-row key-actions">
-        <button class="btn btn-primary" type="button" onclick={load}>Try again</button>
-        <button class="btn btn-quiet" type="button" onclick={forgetKey}>Use a different key</button>
+{#if needsSetup}
+  <Setup oncreated={load} />
+{:else}
+  <div class="shell organizer">
+    {#if loading && !view}
+      <div class="panel loading-panel">
+        <span class="spinner"></span>
+        <p>Opening the organizer page…</p>
       </div>
-    </div>
-  {:else}
+    {:else if !view}
+      <div class="panel">
+        <p class="section-label">Something went wrong</p>
+        <h1 class="panel-title">This page could not be opened</h1>
+        <p class="panel-intro">{error || 'Refresh the page and try again.'}</p>
+        <div class="btn-row error-actions">
+          <button class="btn btn-primary" type="button" onclick={load}>Try again</button>
+        </div>
+      </div>
+    {:else}
     <div class="dash-head">
       <p class="eyebrow">Organizer</p>
       <h1 class="dash-title">{view.title}</h1>
@@ -332,15 +281,14 @@
     {/if}
 
     <div class="panel panel-stitch">
-      <p class="section-label">Everyone joins here</p>
-      <h2 class="panel-title">Send them this link</h2>
+      <p class="section-label">The link for everyone</p>
+      <h2 class="panel-title">Send this out</h2>
       <p class="panel-intro">
-        One link for the whole group. Each person picks their own name, and only their own browser
-        can open the gift that is theirs.
+        Everyone opens the same link, picks their own name, and sees only who they are buying for.
       </p>
 
       <div class="link-field">
-        <span class="label">Receiving link — send this to everyone</span>
+        <span class="label">Share link</span>
         <div class="share-row">
           <input
             class="input share-input"
@@ -348,36 +296,19 @@
             readonly
             value={shareLink}
             onfocus={selectAll}
-            aria-label="Receiving link"
+            aria-label="Share link"
           />
           <CopyButton value={shareLink} label="Copy link" />
         </div>
-      </div>
-
-      <div class="link-field">
-        <span class="label">Organizer link — keep this one</span>
-        <div class="share-row">
-          <input
-            class="input share-input"
-            type="text"
-            readonly
-            value={organizerLink}
-            onfocus={selectAll}
-            aria-label="Organizer link"
-          />
-          <CopyButton value={organizerLink} label="Copy link" />
-        </div>
-        <p class="hint link-hint">
-          Keep this one. It opens this page in your browser, which remembers your organizer key.
-        </p>
+        <p class="hint link-hint">Bookmark this page — it is the only link you need.</p>
       </div>
 
       <hr class="divider" />
 
       <div class="spread mini-head">
         <div>
-          <h3 class="sub-title">Participants</h3>
-          <p class="hint">{view.participants.length} added · {claimedCount} joined</p>
+          <h3 class="sub-title">The list</h3>
+          <p class="hint">{view.participants.length} people · {claimedCount} joined</p>
         </div>
         {#if view.status !== 'open'}
           <span class="tag tag--wine">Locked after the draw</span>
@@ -387,14 +318,14 @@
       {#if view.status === 'open'}
         <form class="field-row add-row" onsubmit={addOne}>
           <div class="field">
-            <label class="label" for="new-name">Add someone</label>
+            <label class="label" for="new-name">Add a name</label>
             <input
               id="new-name"
               class="input"
               type="text"
               bind:value={newName}
               maxlength="40"
-              placeholder="e.g. Aunt Margot"
+              placeholder="e.g. Nan"
               autocomplete="off"
             />
           </div>
@@ -540,7 +471,7 @@
           <span class="rules-chevron" aria-hidden="true"></span>
         </summary>
         <p class="hint rules-hint">
-          Optional. Keep partners, siblings or the two who always swap apart. Nobody can ever draw
+          Optional. Keep couples, siblings or the two who always swap apart. Nobody can draw
           themselves.
         </p>
 
@@ -625,8 +556,8 @@
       {#if view.status === 'open'}
         <h2 class="panel-title">Draw the names</h2>
         <p class="panel-intro">
-          One press gives everyone a private match and honours every restriction. If no valid
-          arrangement exists, nothing is saved and you will see exactly why.
+          One press gives everyone a private match and follows your rules. If no valid draw is
+          possible, nothing is saved and it says why.
         </p>
         <div class="draw-cta">
           <button
@@ -656,7 +587,7 @@
           <span class="tag tag--on-dark">Only you can see this</span>
         </div>
         <p class="panel-intro">
-          Everyone else sees only the person they are buying for when they open the share link.
+          Everyone else sees only their own match when they open the share link.
         </p>
         <ul class="rows pair-rows">
           {#each view.pairs as pair (pair.giverId)}
@@ -693,12 +624,12 @@
       <div class="spread wrap-head">
         <div>
           <h2 class="panel-title">
-            {view.status === 'closed' ? 'This drawing is closed' : 'Close the drawing'}
+            {view.status === 'closed' ? 'The exchange is closed' : 'Close the exchange'}
           </h2>
           <p class="panel-intro">
             {view.status === 'closed'
-              ? 'The list is locked and nothing is lost. Reopen it to let people claim their names again.'
-              : 'Closing locks the list so nobody else can claim a name. Anyone who already has their gift keeps it.'}
+              ? 'The list is locked and nothing is lost. Reopen it to let people pick their names again.'
+              : 'Closing stops new names being picked. Everyone who already has their gift keeps it.'}
           </p>
         </div>
         <button
@@ -707,44 +638,20 @@
           onclick={toggleClosed}
           disabled={busy === 'status'}
         >
-          {view.status === 'closed' ? 'Reopen the drawing' : 'Close the drawing'}
+          {view.status === 'closed' ? 'Reopen it' : 'Close it'}
         </button>
       </div>
       <p class="hint wrap-hint">
         {view.status === 'closed'
-          ? 'Results, claimed names and restrictions are all still here.'
+          ? 'Results, picked names and rules are all still here.'
           : 'You can reopen it at any time.'}
       </p>
 
-      <hr class="divider" />
-
-      <details class="key-details">
-        <summary>Your organizer key</summary>
-        <p class="hint">
-          This key manages the drawing and stays in this browser only. Save it somewhere safe to
-          manage the draw from another device.
-        </p>
-        <div class="share-row key-row">
-          <input
-            class="input share-input"
-            type="text"
-            readonly
-            value={token}
-            onfocus={selectAll}
-            aria-label="Organizer key"
-          />
-          <CopyButton value={token} label="Copy key" copiedLabel="Key copied" />
-        </div>
-        <div class="btn-row">
-          <button class="btn btn-quiet btn-sm" type="button" onclick={forgetKey}>
-            Forget this device
-          </button>
-        </div>
-      </details>
     </div>
 
   {/if}
-</div>
+  </div>
+{/if}
 
 <style>
   .organizer {
@@ -806,23 +713,7 @@
     color: #f3cdd2;
   }
 
-  .key-panel {
-    margin-top: 12px;
-  }
-
-  .key-alert {
-    margin-top: 14px;
-  }
-
-  .key-form {
-    margin-top: 18px;
-  }
-
-  .key-hint {
-    margin-top: 14px;
-  }
-
-  .key-actions {
+  .error-actions {
     margin-top: 20px;
   }
 
@@ -1079,53 +970,6 @@
 
   .wrap-hint {
     margin-top: 14px;
-  }
-
-  .key-details {
-    margin-top: 4px;
-  }
-
-  .key-details summary {
-    cursor: pointer;
-    font-family: var(--font-display);
-    font-size: 1.2rem;
-    color: var(--forest-900);
-    list-style: none;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .key-details summary::-webkit-details-marker {
-    display: none;
-  }
-
-  .key-details summary::before {
-    content: '+';
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    border: 1px solid rgba(154, 118, 51, 0.4);
-    color: var(--gold-deep);
-    font-family: var(--font-body);
-    font-size: 0.9rem;
-    line-height: 1;
-    transition: transform 0.2s var(--ease);
-  }
-
-  .key-details[open] summary::before {
-    content: '−';
-  }
-
-  .key-details .hint {
-    margin-top: 12px;
-  }
-
-  .key-row {
-    margin-top: 12px;
   }
 
   @media (max-width: 640px) {
