@@ -230,12 +230,6 @@
     if (ok) confirmReset = false;
   }
 
-  async function toggleClosed() {
-    if (!view) return;
-    const closing = view.status !== 'closed';
-    await act('status', () => api.setClosed(slug, closing), closing ? 'Exchange closed.' : 'Exchange reopened.');
-  }
-
   function selectAll(event: FocusEvent) {
     const target = event.currentTarget as HTMLInputElement | null;
     target?.select();
@@ -300,7 +294,7 @@
           />
           <CopyButton value={shareLink} label="Copy link" />
         </div>
-        <p class="hint link-hint">Bookmark this page — it is the only link you need.</p>
+        <p class="hint link-hint">Send it to everyone. Bookmark this page to come back as the organizer.</p>
       </div>
 
       <hr class="divider" />
@@ -615,38 +609,8 @@
         </div>
       {:else if view.status === 'closed'}
         <h2 class="panel-title">Names not drawn yet</h2>
-        <p class="panel-intro">Reopen the drawing below to run it or let people claim their names.</p>
+        <p class="panel-intro">The list is locked, so nothing has been drawn yet.</p>
       {/if}
-    </div>
-
-    <div class="panel">
-      <p class="section-label">Wrap up</p>
-      <div class="spread wrap-head">
-        <div>
-          <h2 class="panel-title">
-            {view.status === 'closed' ? 'The exchange is closed' : 'Close the exchange'}
-          </h2>
-          <p class="panel-intro">
-            {view.status === 'closed'
-              ? 'The list is locked and nothing is lost. Reopen it to let people pick their names again.'
-              : 'Closing stops new names being picked. Everyone who already has their gift keeps it.'}
-          </p>
-        </div>
-        <button
-          class="btn {view.status === 'closed' ? 'btn-primary' : 'btn-quiet'}"
-          type="button"
-          onclick={toggleClosed}
-          disabled={busy === 'status'}
-        >
-          {view.status === 'closed' ? 'Reopen it' : 'Close it'}
-        </button>
-      </div>
-      <p class="hint wrap-hint">
-        {view.status === 'closed'
-          ? 'Results, picked names and rules are all still here.'
-          : 'You can reopen it at any time.'}
-      </p>
-
     </div>
 
   {/if}
@@ -958,18 +922,6 @@
 
   .rules-hint {
     margin-top: 8px;
-  }
-
-  .wrap-head {
-    align-items: center;
-  }
-
-  .wrap-head .btn {
-    flex: none;
-  }
-
-  .wrap-hint {
-    margin-top: 14px;
   }
 
   @media (max-width: 640px) {

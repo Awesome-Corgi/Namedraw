@@ -137,13 +137,6 @@ export const api = {
 
   reset(slug: string): Promise<OrganizerView> {
     return request<OrganizerView>(`/api/events/${slug}/reset`, { method: 'POST' });
-  },
-
-  setClosed(slug: string, closed: boolean): Promise<OrganizerView> {
-    return request<OrganizerView>(`/api/events/${slug}/status`, {
-      method: 'POST',
-      body: JSON.stringify({ closed })
-    });
   }
 };
 

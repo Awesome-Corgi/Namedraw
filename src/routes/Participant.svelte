@@ -140,7 +140,7 @@
           <p class="section-label">Closed</p>
           <h2 class="panel-title">The exchange is closed</h2>
           <p class="panel-intro">
-            Ask the organizer to reopen it if you still need your name.
+            If you still need your person, ask whoever is organizing it.
           </p>
         </div>
       {:else}
@@ -155,7 +155,7 @@
         <p class="section-label">Closed</p>
         <h2 class="panel-title">The exchange is closed</h2>
         <p class="panel-intro">
-          Names can't be picked now. Ask the organizer to reopen it if you still need to join.
+          Names can't be picked now. Ask whoever is organizing it to sort it out.
         </p>
       </div>
     {:else}
