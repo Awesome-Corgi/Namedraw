@@ -75,25 +75,31 @@
   {:else if view}
     <div class="panel panel-stitch event-panel">
       <div class="event-head">
-        <div>
+        <div class="event-heading">
           <p class="section-label">You are invited</p>
           <h1 class="event-title">{view.title}</h1>
+          {#if view.details}
+            <p class="event-details">{view.details}</p>
+          {/if}
         </div>
         <span class="status status--{view.status}">{statusLabel[view.status]}</span>
       </div>
       <p class="event-meta">
         {view.participantCount}
         {view.participantCount === 1 ? 'person' : 'people'} ·
-        {claimedCount} claimed
+        {claimedCount} joined
       </p>
     </div>
 
     {#if view.me}
       {@const me = view.me}
-      {#if view.status === 'drawn' && me.result}
+      {#if me.result}
         <div class="panel reveal-panel">
           <p class="section-label">Your private result</p>
           <GiftReveal recipient={me.result} giverName={me.name} />
+          {#if view.status === 'closed'}
+            <p class="hint reveal-closed">The organizer has closed the drawing. Your gift is still yours.</p>
+          {/if}
         </div>
       {:else if view.status === 'open'}
         <div class="panel waiting-panel">
@@ -112,8 +118,7 @@
           </div>
           <h2 class="panel-title">You're in, {me.name}</h2>
           <p class="panel-intro">
-            Your name is in the hat. The organizer hasn't started the drawing yet — your gift is
-            wrapped and waiting. Come back to this same link to open it.
+            Your gift is wrapped and waiting for the draw. Come back to this same link to unwrap it.
           </p>
         </div>
       {:else if view.status === 'closed'}
@@ -121,9 +126,15 @@
           <p class="section-label">Closed</p>
           <h2 class="panel-title">This drawing has been closed</h2>
           <p class="panel-intro">
-            The organizer has finished this exchange. If you still need your name, ask them to
-            reopen it.
+            The organizer closed it before the names were drawn. Ask them to reopen it if you still
+            need your name.
           </p>
+        </div>
+      {:else}
+        <div class="panel waiting-panel">
+          <p class="section-label">One moment</p>
+          <h2 class="panel-title">Your gift is still being wrapped</h2>
+          <p class="panel-intro">Refresh this page in a moment, or ask the organizer to check it.</p>
         </div>
       {/if}
     {:else if view.status === 'closed'}
@@ -131,16 +142,17 @@
         <p class="section-label">Closed</p>
         <h2 class="panel-title">This drawing has been closed</h2>
         <p class="panel-intro">
-          Names can no longer be claimed here. Ask the organizer if you need to be added.
+          The organizer closed this drawing, so names can no longer be claimed. Ask them to reopen
+          it if you still need to join.
         </p>
       </div>
     {:else}
       <div class="panel picker-panel">
         <p class="section-label">Find your name</p>
-        <h2 class="panel-title">Which one is you?</h2>
+        <h2 class="panel-title">Pick your name</h2>
         <p class="panel-intro">
-          Tap your own name to claim it. This browser will remember you, so you can leave and come
-          back to open your gift later.
+          Tap your own name once. This browser remembers you, so you can come back to this link to
+          unwrap your gift.
         </p>
 
         {#if claimError}
@@ -169,6 +181,11 @@
 
         {#if view.participants.length === 0}
           <p class="empty">The organizer hasn't added anyone yet. Check back in a moment.</p>
+        {:else if claimedCount === view.participants.length}
+          <p class="empty claimed-note">
+            Every name has been claimed. If yours was taken by mistake, ask the organizer to release
+            it.
+          </p>
         {/if}
 
         {#if confirmId}
@@ -200,9 +217,6 @@
       </div>
     {/if}
 
-    <p class="participant-foot">
-      <a href="/">Namedraw</a> · one link, one private name each
-    </p>
   {/if}
 </div>
 
@@ -238,6 +252,23 @@
     overflow-wrap: anywhere;
   }
 
+  .event-heading {
+    min-width: 0;
+  }
+
+  .event-details {
+    margin-top: 10px;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 1.02rem;
+    color: var(--gold-deep);
+    max-width: 46ch;
+  }
+
+  .claimed-note {
+    margin-top: 14px;
+  }
+
   .event-meta {
     margin-top: 10px;
     font-size: 0.8rem;
@@ -260,6 +291,10 @@
 
   .reveal-panel > .section-label::after {
     display: none;
+  }
+
+  .reveal-closed {
+    margin-top: 10px;
   }
 
   .waiting-panel {
@@ -368,19 +403,4 @@
     color: var(--forest-900);
   }
 
-  .participant-foot {
-    text-align: center;
-    margin-top: 26px;
-    font-size: 0.78rem;
-    color: rgba(248, 241, 225, 0.42);
-  }
-
-  .participant-foot a {
-    color: rgba(248, 241, 225, 0.62);
-    text-decoration: none;
-  }
-
-  .participant-foot a:hover {
-    color: var(--gold-light);
-  }
 </style>

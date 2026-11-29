@@ -10,7 +10,8 @@
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "typecheck": "tsc --noEmit",
     "db:local": "wrangler d1 execute DB --local --file=server/schema.sql",
-    "db:remote": "wrangler d1 execute DB --remote --file=server/schema.sql"
+    "db:remote": "wrangler d1 execute DB --remote --file=server/schema.sql",
+    "seed": "node scripts/seed.mjs"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^5.0.3",

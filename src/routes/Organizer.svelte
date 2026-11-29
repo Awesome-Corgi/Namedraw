@@ -29,6 +29,8 @@
   let mutual = $state(true);
 
   let confirmReset = $state(false);
+  let rulesOpen = $state(false);
+  let refreshing = $state(false);
   let noticeTimer: ReturnType<typeof setTimeout> | undefined;
 
   const shareLink = $derived(`${location.origin}/e/${slug}`);
@@ -78,6 +80,7 @@
     loading = true;
     try {
       view = await api.getOrganizer(slug, token);
+      rulesOpen = view.exclusions.length > 0;
       error = '';
     } catch (caught) {
       if (caught instanceof ApiError && (caught.status === 401 || caught.status === 403)) {
@@ -92,7 +95,34 @@
     }
   }
 
-  onMount(load);
+  /** Quietly re-reads joins and status without disturbing the page. */
+  async function refresh() {
+    if (!token || !view || busy || refreshing) return;
+    refreshing = true;
+    try {
+      view = await api.getOrganizer(slug, token);
+      error = '';
+    } catch {
+      // Keep the last good view; a background refresh must never blank the page.
+    } finally {
+      refreshing = false;
+    }
+  }
+
+  onMount(() => {
+    void load();
+    const poll = setInterval(() => {
+      if (document.visibilityState === 'visible') void refresh();
+    }, 15000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void refresh();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(poll);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  });
 
   async function act(label: string, run: () => Promise<OrganizerView>, done = ''): Promise<boolean> {
     busy = label;
@@ -182,7 +212,10 @@
   async function addRule() {
     if (!canRule) return;
     const ok = await act('rule', () => api.addRule(slug, token, giverId, receiverId, mutual), 'Restriction added.');
-    if (ok) receiverId = '';
+    if (ok) {
+      receiverId = '';
+      rulesOpen = true;
+    }
   }
 
   async function removeRule(rule: RuleRow) {
@@ -282,10 +315,12 @@
     <div class="dash-head">
       <p class="eyebrow">Organizer</p>
       <h1 class="dash-title">{view.title}</h1>
+      {#if view.details}
+        <p class="dash-details">{view.details}</p>
+      {/if}
       <div class="dash-meta">
         <span class="status status--{view.status}">{statusText}</span>
         <span class="tag tag--on-dark">{claimedCount} of {view.participants.length} joined</span>
-        <a class="dash-view-link" href="/e/{slug}">Preview the participant view →</a>
       </div>
     </div>
 
@@ -297,11 +332,11 @@
     {/if}
 
     <div class="panel panel-stitch">
-      <p class="section-label">Step one · Invite</p>
-      <h2 class="panel-title">Share the link</h2>
+      <p class="section-label">Everyone joins here</p>
+      <h2 class="panel-title">Send them this link</h2>
       <p class="panel-intro">
-        Everyone opens the same link and claims their own name. Only the browser that claims a name
-        can ever open that person's result.
+        One link for the whole group. Each person picks their own name, and only their own browser
+        can open the gift that is theirs.
       </p>
 
       <div class="link-field">
@@ -333,7 +368,7 @@
           <CopyButton value={organizerLink} label="Copy link" />
         </div>
         <p class="hint link-hint">
-          Bookmark it. It opens this page in your browser, which holds the organizer key.
+          Keep this one. It opens this page in your browser, which remembers your organizer key.
         </p>
       </div>
 
@@ -345,7 +380,7 @@
           <p class="hint">{view.participants.length} added · {claimedCount} joined</p>
         </div>
         {#if view.status !== 'open'}
-          <span class="tag tag--wine">Locked while drawn</span>
+          <span class="tag tag--wine">Locked after the draw</span>
         {/if}
       </div>
 
@@ -498,12 +533,16 @@
     </div>
 
     <div class="panel">
-      <p class="section-label">Step two · Rules</p>
-      <h2 class="panel-title">Who shouldn't draw whom?</h2>
-      <p class="panel-intro">
-        Keep partners, siblings or the two who always swap apart. Nobody can draw themselves — that
-        rule is always on.
-      </p>
+      <details class="rules-details" bind:open={rulesOpen}>
+        <summary class="rules-summary">
+          <span class="rules-summary-title">Who shouldn't draw whom?</span>
+          <span class="tag tag--quiet">{rules.length === 0 ? 'None set' : `${rules.length} set`}</span>
+          <span class="rules-chevron" aria-hidden="true"></span>
+        </summary>
+        <p class="hint rules-hint">
+          Optional. Keep partners, siblings or the two who always swap apart. Nobody can ever draw
+          themselves.
+        </p>
 
       {#if view.status === 'open' && view.participants.length >= 2}
         <div class="rule-form">
@@ -577,16 +616,17 @@
           {/each}
         </ul>
       {/if}
+      </details>
     </div>
 
     <div class="panel panel--wine">
-      <p class="section-label">Step three · The draw</p>
+      <p class="section-label">The draw</p>
 
       {#if view.status === 'open'}
-        <h2 class="panel-title">Ready when you are</h2>
+        <h2 class="panel-title">Draw the names</h2>
         <p class="panel-intro">
-          The server checks every restriction, then saves the whole drawing in one transaction. If
-          no valid arrangement exists, nothing is saved and you will see exactly why.
+          One press gives everyone a private match and honours every restriction. If no valid
+          arrangement exists, nothing is saved and you will see exactly why.
         </p>
         <div class="draw-cta">
           <button
@@ -599,7 +639,7 @@
               <span class="spinner"></span>
               Drawing…
             {:else}
-              Make the drawing
+              Draw the names
             {/if}
           </button>
           <span class="draw-meta">
@@ -616,7 +656,7 @@
           <span class="tag tag--on-dark">Only you can see this</span>
         </div>
         <p class="panel-intro">
-          Everyone else sees only their own name when they open the share link.
+          Everyone else sees only the person they are buying for when they open the share link.
         </p>
         <ul class="rows pair-rows">
           {#each view.pairs as pair (pair.giverId)}
@@ -643,8 +683,8 @@
           {/if}
         </div>
       {:else if view.status === 'closed'}
-        <h2 class="panel-title">This drawing is closed</h2>
-        <p class="panel-intro">Reopen it below to draw the names or let people claim them again.</p>
+        <h2 class="panel-title">Names not drawn yet</h2>
+        <p class="panel-intro">Reopen the drawing below to run it or let people claim their names.</p>
       {/if}
     </div>
 
@@ -657,8 +697,8 @@
           </h2>
           <p class="panel-intro">
             {view.status === 'closed'
-              ? 'Everything is kept. Reopening restores the last state — results and claimed names included.'
-              : 'Closing stops new names being claimed. Existing results stay exactly as they are.'}
+              ? 'The list is locked and nothing is lost. Reopen it to let people claim their names again.'
+              : 'Closing locks the list so nobody else can claim a name. Anyone who already has their gift keeps it.'}
           </p>
         </div>
         <button
@@ -670,6 +710,11 @@
           {view.status === 'closed' ? 'Reopen the drawing' : 'Close the drawing'}
         </button>
       </div>
+      <p class="hint wrap-hint">
+        {view.status === 'closed'
+          ? 'Results, claimed names and restrictions are all still here.'
+          : 'You can reopen it at any time.'}
+      </p>
 
       <hr class="divider" />
 
@@ -698,9 +743,6 @@
       </details>
     </div>
 
-    <p class="organizer-foot">
-      <a href="/">Namedraw</a> · keep this page's link private — anyone with your key can manage the draw
-    </p>
   {/if}
 </div>
 
@@ -742,16 +784,12 @@
     color: var(--gold-light);
   }
 
-  .dash-view-link {
-    font-size: 0.78rem;
-    color: rgba(248, 241, 225, 0.6);
-    text-decoration: none;
-    border-bottom: 1px solid rgba(248, 241, 225, 0.2);
-    padding-bottom: 2px;
-    transition: color 0.2s var(--ease);
-  }
-
-  .dash-view-link:hover {
+  .dash-details {
+    margin: 0 0 16px;
+    max-width: 54ch;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 1.06rem;
     color: var(--gold-light);
   }
 
@@ -993,12 +1031,54 @@
     color: rgba(248, 241, 225, 0.75);
   }
 
+  .rules-details summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .rules-details summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .rules-summary-title {
+    flex: 1;
+    min-width: 12ch;
+    font-family: var(--font-display);
+    font-size: clamp(1.32rem, 2.2vw, 1.6rem);
+    color: var(--forest-900);
+  }
+
+  .rules-chevron {
+    width: 9px;
+    height: 9px;
+    border-right: 2px solid var(--gold-deep);
+    border-bottom: 2px solid var(--gold-deep);
+    transform: rotate(45deg) translateY(-2px);
+    transition: transform 0.25s var(--ease);
+  }
+
+  .rules-details[open] .rules-chevron {
+    transform: rotate(225deg) translateY(-2px);
+  }
+
+  .rules-hint {
+    margin-top: 8px;
+  }
+
   .wrap-head {
     align-items: center;
   }
 
   .wrap-head .btn {
     flex: none;
+  }
+
+  .wrap-hint {
+    margin-top: 14px;
   }
 
   .key-details {
@@ -1046,22 +1126,6 @@
 
   .key-row {
     margin-top: 12px;
-  }
-
-  .organizer-foot {
-    margin-top: 26px;
-    text-align: center;
-    font-size: 0.76rem;
-    color: rgba(248, 241, 225, 0.4);
-  }
-
-  .organizer-foot a {
-    color: rgba(248, 241, 225, 0.6);
-    text-decoration: none;
-  }
-
-  .organizer-foot a:hover {
-    color: var(--gold-light);
   }
 
   @media (max-width: 640px) {

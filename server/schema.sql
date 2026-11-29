@@ -5,6 +5,7 @@
 CREATE TABLE IF NOT EXISTS events (
   id TEXT PRIMARY KEY,
   title TEXT NOT NULL,
+  details TEXT,
   organizer_token TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'drawn', 'closed')),
   created_at INTEGER NOT NULL,

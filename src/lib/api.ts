@@ -54,10 +54,10 @@ export interface ParticipantsResponse extends OrganizerView {
 }
 
 export const api = {
-  createEvent(title: string): Promise<CreateEventResponse> {
+  createEvent(title: string, details = '', names = ''): Promise<CreateEventResponse> {
     return request<CreateEventResponse>('/api/events', {
       method: 'POST',
-      body: JSON.stringify({ title })
+      body: JSON.stringify({ title, details, names })
     });
   },
 

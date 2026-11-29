@@ -51,6 +51,7 @@ export function organizerView(
   return {
     slug: event.id,
     title: event.title,
+    details: event.details ?? null,
     status: event.status,
     createdAt: event.created_at,
     drawnAt: event.drawn_at,

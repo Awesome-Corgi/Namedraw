@@ -16,9 +16,7 @@
 <div class="app-layer">
   <header class="shell site-header">
     <Brand />
-    {#if route.name !== 'home'}
-      <a class="header-link" href="/">Start a new list</a>
-    {/if}
+
   </header>
 
   <main>
@@ -38,8 +36,7 @@
   </main>
 
   <footer class="shell site-footer">
-    <span>Namedraw · a quieter kind of Christmas drawing</span>
-    <span>Made with forest green, burgundy and a little gold.</span>
+    <span>Namedraw · one link, one private name each</span>
   </footer>
 </div>
 
@@ -47,19 +44,6 @@
   .app-layer {
     position: relative;
     z-index: 1;
-  }
-
-  .header-link {
-    font-size: 0.8rem;
-    color: rgba(248, 241, 225, 0.55);
-    text-decoration: none;
-    border-bottom: 1px solid rgba(248, 241, 225, 0.18);
-    padding-bottom: 2px;
-    transition: color 0.2s var(--ease);
-  }
-
-  .header-link:hover {
-    color: var(--gold-light);
   }
 
 </style>

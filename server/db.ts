@@ -3,6 +3,7 @@ import { safeEqual, sha256 } from './crypto';
 export interface EventRow {
   id: string;
   title: string;
+  details: string | null;
   organizer_token: string;
   status: 'open' | 'drawn' | 'closed';
   created_at: number;

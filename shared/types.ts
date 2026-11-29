@@ -11,6 +11,7 @@ export interface PublicParticipant {
 export interface EventView {
   slug: string;
   title: string;
+  details: string | null;
   status: EventStatus;
   participantCount: number;
   drawnAt: number | null;
@@ -38,6 +39,7 @@ export interface PairView {
 export interface OrganizerView {
   slug: string;
   title: string;
+  details: string | null;
   status: EventStatus;
   createdAt: number;
   drawnAt: number | null;
@@ -50,7 +52,9 @@ export interface OrganizerView {
 export interface CreateEventResponse {
   slug: string;
   title: string;
+  details: string | null;
   organizerToken: string;
+  participants: number;
 }
 
 export interface ApiErrorBody {

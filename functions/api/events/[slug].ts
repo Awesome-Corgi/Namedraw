@@ -24,7 +24,8 @@ export const onRequestGet: PagesFunction = async (context) => {
   }));
 
   let result: string | null = null;
-  if (me && event.status === 'drawn') {
+  // A drawn result stays visible after the organizer closes the event.
+  if (me && event.drawn_at !== null) {
     const assignments = await getAssignments(env.DB, event.id);
     const mine = assignments.find((assignment) => assignment.giver_id === me.id);
     if (mine) {
@@ -35,6 +36,7 @@ export const onRequestGet: PagesFunction = async (context) => {
   const view: EventView = {
     slug: event.id,
     title: event.title,
+    details: event.details ?? null,
     status: event.status,
     participantCount: rows.length,
     drawnAt: event.drawn_at,

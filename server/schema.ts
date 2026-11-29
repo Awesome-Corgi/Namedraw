@@ -8,6 +8,7 @@ const DDL = [
   `CREATE TABLE IF NOT EXISTS events (
     id TEXT PRIMARY KEY,
     title TEXT NOT NULL,
+    details TEXT,
     organizer_token TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'drawn', 'closed')),
     created_at INTEGER NOT NULL,
@@ -55,7 +56,11 @@ export function ensureSchema(db: D1Database | undefined): Promise<void> {
 
   let ready = pending.get(db);
   if (!ready) {
-    ready = db.batch(DDL.map((statement) => db.prepare(statement))).then(() => undefined);
+    ready = db
+      .batch(DDL.map((statement) => db.prepare(statement)))
+      // Older databases predate the optional details line; this is a no-op on new ones.
+      .then(() => db.prepare('ALTER TABLE events ADD COLUMN details TEXT').run().catch(() => undefined))
+      .then(() => undefined);
     ready.catch(() => pending.delete(db));
     pending.set(db, ready);
   }

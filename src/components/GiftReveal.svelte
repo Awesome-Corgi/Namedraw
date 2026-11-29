@@ -226,6 +226,16 @@
     opacity: 0;
   }
 
+  .is-open .stage {
+    min-height: 0;
+  }
+
+  .is-open .halo {
+    width: 0;
+    height: 0;
+    opacity: 0;
+  }
+
   .is-open .ribbon-v {
     transform: translateX(-50%) scaleY(0);
   }
@@ -324,9 +334,13 @@
   /* ── sparkles ─────────────────────────────────────────── */
 
   .sparkles {
-    position: relative;
+    /* Absolutely placed so the burst never props the stage open. */
+    position: absolute;
+    top: 50%;
+    left: 50%;
     width: 300px;
     height: 300px;
+    margin: -150px 0 0 -150px;
     pointer-events: none;
   }
 
