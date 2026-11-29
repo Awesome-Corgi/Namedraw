@@ -203,7 +203,7 @@
         {#if confirmId}
           <div class="confirm-bar">
             <p>
-              Claim <strong>{pendingName}</strong> as you? Only this browser can open your gift.
+              Claim <strong>{pendingName}</strong> as you?
             </p>
             <div class="btn-row">
               <button
