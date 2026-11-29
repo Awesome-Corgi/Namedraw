@@ -22,6 +22,7 @@
   let editingId = $state<string | null>(null);
   let editName = $state('');
   let removingId = $state<string | null>(null);
+  let releasingId = $state<string | null>(null);
 
   let giverId = $state('');
   let receiverId = $state('');
@@ -161,6 +162,15 @@
       editingId = null;
       editName = '';
     }
+  }
+
+  async function release(participantId: string) {
+    const ok = await act(
+      'release',
+      () => api.releaseClaim(slug, token, participantId),
+      'Claim released — that name can be claimed again.'
+    );
+    if (ok) releasingId = null;
   }
 
   async function remove(participantId: string) {
@@ -393,6 +403,16 @@
                     Keep
                   </button>
                 </div>
+              {:else if releasingId === participant.id}
+                <div class="row-edit">
+                  <span class="hint">Release {participant.name}'s claim so they can claim again?</span>
+                  <button class="btn btn-quiet btn-sm" type="button" onclick={() => release(participant.id)}>
+                    Release
+                  </button>
+                  <button class="btn btn-quiet btn-sm" type="button" onclick={() => (releasingId = null)}>
+                    Keep
+                  </button>
+                </div>
               {:else}
                 <div class="row-main">
                   <span class="row-name">{participant.name}</span>
@@ -402,8 +422,26 @@
                     <span class="tag tag--quiet">Invited</span>
                   {/if}
                 </div>
-                {#if view.status === 'open'}
+                {#if view.status === 'open' || (participant.claimed && view.status !== 'closed')}
                   <div class="row-actions">
+                    {#if participant.claimed}
+                      <button
+                        class="icon-btn"
+                        type="button"
+                        aria-label={`Release ${participant.name}'s claim`}
+                        onclick={() => {
+                          releasingId = participant.id;
+                          removingId = null;
+                          editingId = null;
+                        }}
+                      >
+                        <svg width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                          <path d="M6.6 9V7.4A2.4 2.4 0 0 1 9 5h2.4a2.4 2.4 0 0 1 2.4 2.4V9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                          <rect x="4.6" y="9" width="11" height="7.4" rx="1.8" stroke="currentColor" stroke-width="1.5" />
+                        </svg>
+                      </button>
+                    {/if}
+                    {#if view.status === 'open'}
                     <button
                       class="icon-btn"
                       type="button"
@@ -427,6 +465,7 @@
                         <path d="M4 6h12M8 6V4h4v2M6 6l.7 10h6.6L14 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
                       </svg>
                     </button>
+                    {/if}
                   </div>
                 {/if}
               {/if}

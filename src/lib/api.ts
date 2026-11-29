@@ -105,6 +105,14 @@ export const api = {
     );
   },
 
+  releaseClaim(slug: string, token: string, participantId: string): Promise<OrganizerView> {
+    return request<OrganizerView>(
+      `/api/events/${slug}/release`,
+      { method: 'POST', body: JSON.stringify({ participantId }) },
+      token
+    );
+  },
+
   removeParticipant(slug: string, token: string, participantId: string): Promise<OrganizerView> {
     return request<OrganizerView>(
       `/api/events/${slug}/participants/${participantId}`,
