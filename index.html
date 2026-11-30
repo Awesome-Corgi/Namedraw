@@ -8,6 +8,28 @@
       name="description"
       content="A beautifully wrapped Christmas name drawing. Invite your people, set the rules, and let everyone unwrap one name."
     />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Namedraw" />
+    <meta property="og:title" content="Namedraw — Christmas name drawing" />
+    <meta
+      property="og:description"
+      content="Wrapped names, one per person: set up a Secret Santa in a minute, share one link, and let everyone unwrap who they are buying for."
+    />
+    <meta property="og:url" content="https://namedraw.pages.dev/" />
+    <meta property="og:image" content="https://namedraw.pages.dev/og.jpg" />
+    <meta property="og:image:width" content="1392" />
+    <meta property="og:image:height" content="752" />
+    <meta
+      property="og:image:alt"
+      content="A dark green Christmas parcel tied with a wide gold ribbon on a deep green background"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Namedraw — Christmas name drawing" />
+    <meta
+      name="twitter:description"
+      content="Set up a Secret Santa in a minute, share one link, and let everyone unwrap who they are buying for."
+    />
+    <meta name="twitter:image" content="https://namedraw.pages.dev/og.jpg" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -18,7 +40,23 @@
     <title>Namedraw — Christmas name drawing</title>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <noscript>
+        <div
+          style="max-width: 40rem; margin: 3rem auto; padding: 2rem; font-family: Georgia, serif; color: #1d2a24; background: #f8f1e1; border-radius: 18px;"
+        >
+          <h1 style="margin: 0 0 0.5rem; font-size: 2rem;">Namedraw — a Christmas name draw</h1>
+          <p style="margin: 0 0 0.75rem;">
+            Everyone adds their name once, then each person picks their own and sees only who they
+            are buying for.
+          </p>
+          <p style="margin: 0;">
+            This page needs JavaScript to open the draw. Turn it on and reload, or ask the
+            organizer for your match.
+          </p>
+        </div>
+      </noscript>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

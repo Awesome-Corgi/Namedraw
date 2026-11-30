@@ -1,0 +1,10 @@
+# Namedraw — a private Secret Santa draw.
+# The landing page may be indexed; the name list and every personal share link
+# stay out of search results.
+User-agent: *
+Allow: /
+Disallow: /receiver
+Disallow: /o/
+Disallow: /e/
+
+Sitemap: https://namedraw.pages.dev/sitemap.xml
