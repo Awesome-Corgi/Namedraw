@@ -38,7 +38,6 @@
 
 <div class="shell shell--narrow start">
   <div class="panel panel-stitch start-panel">
-    <p class="section-label">Start here</p>
     <h1 class="panel-title">Set up the Secret Santa</h1>
     <p class="panel-intro">
       Add everyone once, then share one link. Each person picks their own name and sees only who

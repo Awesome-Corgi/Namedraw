@@ -301,10 +301,10 @@
   }
 
   .tag-label {
-    font-size: 0.66rem;
-    letter-spacing: 0.2em;
+    font-size: 0.7rem;
+    letter-spacing: 0.18em;
     text-transform: uppercase;
-    color: var(--gold-deep);
+    color: var(--gold-ink);
     font-weight: 600;
     margin-bottom: 4px;
   }
@@ -312,6 +312,7 @@
   .tag-name {
     font-family: var(--font-display);
     font-size: clamp(2.1rem, 6vw, 2.9rem);
+    text-wrap: balance;
     line-height: 1.05;
     color: var(--forest-900);
     overflow-wrap: anywhere;
@@ -319,7 +320,7 @@
 
   .tag-note {
     margin-top: 12px;
-    font-size: 0.82rem;
+    font-size: 0.86rem;
     color: var(--ink-soft);
   }
 
@@ -328,7 +329,7 @@
     font-family: var(--font-display);
     font-style: italic;
     font-size: 1rem;
-    color: var(--gold-deep);
+    color: var(--gold-ink);
   }
 
   /* ── sparkles ─────────────────────────────────────────── */
@@ -353,7 +354,7 @@
     border-radius: 50%;
     background: #e4c88f;
     opacity: 0;
-    box-shadow: 0 0 8px rgba(228, 200, 143, 0.9);
+    box-shadow: 0 1px 7px rgba(228, 200, 143, 0.7);
   }
 
   .is-open .sparkles span {

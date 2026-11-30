@@ -69,7 +69,6 @@
     </div>
   {:else if missing}
     <div class="panel">
-      <p class="section-label">Not yet</p>
       <h1 class="panel-title">Nothing to pick yet</h1>
       <p class="panel-intro">
         The exchange hasn't been set up. Ask whoever is organizing it for the link.
@@ -80,7 +79,6 @@
     </div>
   {:else if error && !view}
     <div class="panel">
-      <p class="section-label">Something went wrong</p>
       <h1 class="panel-title">The exchange couldn't be opened</h1>
       <p class="panel-intro">{error}</p>
       <div class="btn-row panel-actions">
@@ -108,7 +106,7 @@
     {#if view.me}
       {#if view.me.result}
         <div class="panel reveal-panel">
-          <p class="section-label">Your person</p>
+          <h2 class="panel-title reveal-title">Your person</h2>
           <GiftReveal recipient={view.me.result} giverName={view.me.name} />
           {#if view.status === 'closed'}
             <p class="hint reveal-closed">The exchange is closed. Your gift is still yours.</p>
@@ -137,7 +135,6 @@
         </div>
       {:else if view.status === 'closed'}
         <div class="panel">
-          <p class="section-label">Closed</p>
           <h2 class="panel-title">The exchange is closed</h2>
           <p class="panel-intro">
             If you still need your person, ask whoever is organizing it.
@@ -145,14 +142,12 @@
         </div>
       {:else}
         <div class="panel waiting-panel">
-          <p class="section-label">One moment</p>
           <h2 class="panel-title">Not quite ready</h2>
           <p class="panel-intro">Refresh this page in a moment.</p>
         </div>
       {/if}
     {:else if view.status === 'closed'}
       <div class="panel">
-        <p class="section-label">Closed</p>
         <h2 class="panel-title">The exchange is closed</h2>
         <p class="panel-intro">
           Names can't be picked now. Ask whoever is organizing it to sort it out.
@@ -160,7 +155,6 @@
       </div>
     {:else}
       <div class="panel picker-panel">
-        <p class="section-label">Pick your name</p>
         <h2 class="panel-title">Which one is you?</h2>
         <p class="panel-intro">
           Tap your name. This browser remembers it, so you can come back to this page to see who
@@ -271,7 +265,7 @@
     font-family: var(--font-display);
     font-style: italic;
     font-size: 1.02rem;
-    color: var(--gold-deep);
+    color: var(--gold-ink);
     max-width: 46ch;
   }
 
@@ -284,7 +278,7 @@
     font-size: 0.8rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--gold-deep);
+    color: var(--gold-ink);
   }
 
   .panel-actions {
@@ -295,12 +289,8 @@
     text-align: center;
   }
 
-  .reveal-panel > .section-label {
-    justify-content: center;
-  }
-
-  .reveal-panel > .section-label::after {
-    display: none;
+  .reveal-title {
+    margin-bottom: 2px;
   }
 
   .reveal-closed {
@@ -386,10 +376,10 @@
   }
 
   .chip-flag {
-    font-size: 0.6rem;
-    letter-spacing: 0.12em;
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: var(--gold-deep);
+    color: var(--ink-soft);
     white-space: nowrap;
   }
 

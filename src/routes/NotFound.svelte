@@ -4,7 +4,6 @@
 
 <div class="shell shell--narrow">
   <div class="panel">
-    <p class="section-label">Lost in the snow</p>
     <h1 class="panel-title">Nothing here</h1>
     <p class="panel-intro">Check the link you were sent — it may have changed.</p>
     <div class="btn-row" style="margin-top: 20px">

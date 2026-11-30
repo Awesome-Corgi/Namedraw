@@ -46,7 +46,7 @@
 
   .flake:nth-child(3n) {
     background: #e4c88f;
-    box-shadow: 0 0 6px rgba(228, 200, 143, 0.6);
+    box-shadow: 0 1px 5px rgba(228, 200, 143, 0.5);
   }
 
   @keyframes drift {
