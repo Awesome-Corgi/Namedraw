@@ -1,14 +1,18 @@
 import { ORGANIZER_PATH } from './organizer-path';
 
-export type Route = { name: 'organizer' } | { name: 'receiver' } | { name: 'missing' };
+export type Route =
+  | { name: 'landing' }
+  | { name: 'organizer' }
+  | { name: 'receiver' }
+  | { name: 'missing' };
 
 const OLD_SLUG = /^[a-z0-9]{4,24}$/;
 
 /**
  * Address table for the whole site.
  *
- *  /                         the shared link (receiver)
- *  /receiver                 the shared link
+ *  /                         the landing page
+ *  /receiver                 the shared link for every guest
  *  /<ORGANIZER_PATH>         the organizer dashboard, hidden by default
  *  /e/<slug>, /o/<slug>      links shared before the addresses changed
  *
@@ -17,7 +21,7 @@ const OLD_SLUG = /^[a-z0-9]{4,24}$/;
  */
 export function parseRoute(pathname: string): Route {
   const parts = pathname.replace(/\/+$/, '').split('/').filter(Boolean);
-  if (parts.length === 0) return { name: 'receiver' };
+  if (parts.length === 0) return { name: 'landing' };
   if (parts.length === 1) {
     const segment = parts[0];
     if (segment === ORGANIZER_PATH) return { name: 'organizer' };
