@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>How Namedraw works — a Christmas name draw</title>
+    <meta
+      name="description"
+      content="How the Namedraw Secret Santa draw works: one list, one link, one name each. What everyone sees, how the draw stays fair, and what the site stores."
+    />
+    <link rel="canonical" href="https://namedraw.pages.dev/how-it-works" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#0C241C" />
+    <style>
+      @font-face {
+        font-family: 'Cormorant Garamond';
+        font-style: normal;
+        font-weight: 500;
+        font-display: swap;
+        src: url('/fonts/cormorant-500.woff2') format('woff2');
+      }
+
+      body {
+        margin: 0;
+        padding: clamp(20px, 5vw, 64px) clamp(16px, 4vw, 32px);
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        font-size: 16px;
+        line-height: 1.65;
+        color: #1d2a24;
+        background-color: #071a14;
+        background-image: radial-gradient(
+          1100px 620px at 82% -12%,
+          rgba(199, 160, 91, 0.17),
+          transparent 62%
+        );
+      }
+
+      main {
+        max-width: 42rem;
+        margin: 0 auto;
+        padding: clamp(22px, 4vw, 40px);
+        border-radius: 24px;
+        border: 1px solid rgba(154, 118, 51, 0.3);
+        background-image: linear-gradient(175deg, #fcf7ec, #f4ead4);
+      }
+
+      h1,
+      h2 {
+        font-family: 'Cormorant Garamond', Georgia, serif;
+        font-weight: 500;
+        line-height: 1.1;
+        color: #0b241c;
+        text-wrap: balance;
+        margin: 0 0 0.5rem;
+      }
+
+      h1 {
+        font-size: clamp(2rem, 5vw, 2.6rem);
+      }
+
+      h2 {
+        font-size: 1.5rem;
+        margin-top: 2rem;
+      }
+
+      p {
+        margin: 0 0 0.9rem;
+        text-wrap: pretty;
+      }
+
+      .lede {
+        font-size: 1.05rem;
+        color: #53645a;
+      }
+
+      a {
+        color: #6f5320;
+        text-underline-offset: 3px;
+      }
+
+      .links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 2rem;
+      }
+
+      .links a {
+        display: inline-flex;
+        align-items: center;
+        padding: 12px 22px;
+        border-radius: 999px;
+        border: 1px solid rgba(154, 118, 51, 0.44);
+        background-image: linear-gradient(150deg, #8c2a3a, #5e1a25 62%, #47121b);
+        color: #f8f1e1;
+        font-weight: 600;
+        font-size: 0.94rem;
+        text-decoration: none;
+      }
+
+      .links a.secondary {
+        background-image: none;
+        background-color: rgba(29, 42, 36, 0.04);
+        border-color: rgba(29, 42, 36, 0.2);
+        color: #0b241c;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>How Namedraw works</h1>
+      <p class="lede">
+        One list, one link, one name each. This page explains the draw for anyone who would rather
+        read it than click it — and for the browsers and crawlers that do not run JavaScript.
+      </p>
+
+      <h2>Setting up an exchange</h2>
+      <p>
+        The organizer names the exchange, writes one line of detail everyone should see, and adds
+        the people taking part. No accounts, no email addresses, no invitations to accept. The
+        result is a single link that the organizer shares with the group.
+      </p>
+
+      <h2>Joining</h2>
+      <p>
+        Everyone opens the same link and picks their own name from the list. The browser remembers
+        the choice with a cookie, so the next visit goes straight to their gift tag instead of
+        asking again. A name that has been taken is marked, so two people cannot claim the same
+        person.
+      </p>
+
+      <h2>The draw</h2>
+      <p>
+        When the organizer runs the draw, every name is matched into one closed circle: each person
+        gives to exactly one other person, nobody is left out, and nobody draws themselves. The
+        pairings stay on the server. A participant asks for their own match and gets only that one
+        name back.
+      </p>
+
+      <h2>What the organizer sees</h2>
+      <p>
+        The organizer sees the list, who has joined, and can release a name if someone picked the
+        wrong one. The pairings are hidden by default, including from the organizer, and only
+        revealed deliberately when a mistake needs fixing.
+      </p>
+
+      <h2>What is stored</h2>
+      <p>
+        A name, an optional line of detail, and who has claimed what. Nothing else. There is no
+        analytics script on the site and no advertising. Search engines are told to stay away from
+        the name list and from personal links.
+      </p>
+
+      <div class="links">
+        <a href="/receiver">Open the name list</a>
+        <a class="secondary" href="/">Set up a draw</a>
+      </div>
+    </main>
+  </body>
+</html>

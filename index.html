@@ -36,8 +36,15 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
       rel="stylesheet"
+    />
+    <link
+      rel="preload"
+      href="/fonts/cormorant-500.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
     />
     <title>Namedraw — Christmas name drawing</title>
   </head>
@@ -45,16 +52,59 @@
     <div id="app">
       <noscript>
         <div
-          style="max-width: 40rem; margin: 3rem auto; padding: 2rem; font-family: Georgia, serif; color: #1d2a24; background: #f8f1e1; border-radius: 18px;"
+          style="max-width: 42rem; margin: 3rem auto; padding: 2rem; font-family: Georgia, serif; color: #1d2a24; background: #f8f1e1; border-radius: 18px; line-height: 1.6;"
         >
-          <h1 style="margin: 0 0 0.5rem; font-size: 2rem;">Namedraw — a Christmas name draw</h1>
+          <h1 style="margin: 0 0 0.75rem; font-size: 2rem;">Namedraw — a Christmas name draw</h1>
           <p style="margin: 0 0 0.75rem;">
-            Everyone adds their name once, then each person picks their own and sees only who they
-            are buying for.
+            Namedraw is a small Secret Santa tool for one group of people. Everyone puts their name
+            on the list once, someone draws the names, and each person opens the same link to find
+            out who they are buying a gift for. This page needs JavaScript to open the draw. If you
+            have turned it off, turn it on and reload, or ask the organizer for your match.
           </p>
-          <p style="margin: 0;">
-            This page needs JavaScript to open the draw. Turn it on and reload, or ask the
-            organizer for your match.
+
+          <h2 style="margin: 1.5rem 0 0.5rem; font-size: 1.25rem;">How the draw works</h2>
+          <p style="margin: 0 0 0.75rem;">
+            The organizer writes the exchange name, adds anyone who wants to join, and shares one
+            link with the group. When the draw runs, every name is matched to exactly one other
+            name in a single circle, so nobody is left out and nobody is paired with themselves.
+            The pairings are stored with the exchange, and each person can only see their own match.
+          </p>
+          <p style="margin: 0 0 0.75rem;">
+            To take part, open the link, find your name in the list and pick it. The browser
+            remembers the choice, so the next time you open the link you go straight to your match.
+          </p>
+
+          <h2 style="margin: 1.5rem 0 0.5rem; font-size: 1.25rem;">What everyone sees</h2>
+          <p style="margin: 0 0 0.75rem;">
+            Each person sees the exchange name, the line of details the organizer wrote, how many
+            people joined, and one gift tag with the name they are buying for. Nobody sees the full
+            set of pairings, including the organizer, unless they deliberately reveal them, which
+            exists for fixing mistakes rather than for curiosity.
+          </p>
+          <p style="margin: 0 0 0.75rem;">
+            If your name has already been taken, the list says so. Ask the organizer to release it
+            and it becomes available again.
+          </p>
+
+          <h2 style="margin: 1.5rem 0 0.5rem; font-size: 1.25rem;">If something looks wrong</h2>
+          <p style="margin: 0 0 0.75rem;">
+            Names can be added, released and re-drawn while the exchange is open. Open the name list
+            again after the organizer makes a change. If the link does not open, check that you
+            copied all of it.
+          </p>
+
+          <h2 style="margin: 1.5rem 0 0.5rem; font-size: 1.25rem;">Privacy, briefly</h2>
+          <p style="margin: 0 0 0.75rem;">
+            Namedraw asks for a name and nothing else: no email address, no password, no account.
+            The list lives with the exchange and the site runs no analytics. Search engines are
+            asked to stay away from the name list and from personal links.
+          </p>
+
+          <p style="margin: 1.25rem 0 0;">
+            Ready to take part? <a href="/receiver">Open the name list</a>. Organizing this year?
+            <a href="/">Set up a draw</a> and share one link with everyone — the same
+            <a href="/receiver">name list</a> works for every guest. More detail, including what
+            the site stores, is on <a href="/how-it-works">the how-it-works page</a>.
           </p>
         </div>
       </noscript>
